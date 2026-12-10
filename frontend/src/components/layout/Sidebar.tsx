@@ -40,11 +40,11 @@ export function Sidebar({
 }: SidebarProps) {
   const renderNavContent = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#091D42] via-[#0D2757] to-[#102E63] text-white">
-      <div>
+      <div className="shrink-0">
         {/* Brand Logo & App Name */}
         <div
           className={cn(
-            "flex items-center gap-3.5 px-5 pb-4 pt-6",
+            "flex items-center gap-3 px-5 pb-3 pt-4",
             isCollapsed && "justify-center px-2"
           )}
         >
@@ -65,7 +65,7 @@ export function Sidebar({
         </div>
 
         {/* Primary Navigation */}
-        <nav aria-label="Primary Navigation" className="mt-2 space-y-1 px-3">
+        <nav aria-label="Primary Navigation" className="mt-1 space-y-0.5 px-3">
           {MAIN_NAV.map((item) => {
             const Icon = item.icon;
             return (
@@ -77,7 +77,7 @@ export function Sidebar({
                 title={isCollapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   cn(
-                    "group flex items-center gap-3.5 rounded-xl px-4 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+                    "group flex items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
                     isCollapsed && "justify-center px-2.5",
                     isActive
                       ? "bg-gradient-to-r from-[#1265F5] to-[#1D74FF] text-white shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
@@ -104,16 +104,16 @@ export function Sidebar({
         </nav>
 
         {/* Divider + Secondary Navigation */}
-        <div className="mx-4 my-3 border-t border-white/15" />
+        <div className="mx-4 my-2 border-t border-white/15" />
 
-        <div className="space-y-1 px-3">
+        <div className="space-y-0.5 px-3">
           <NavLink
             to="/settings"
             onClick={onCloseMobile}
             title={isCollapsed ? "Settings" : undefined}
             className={({ isActive }) =>
               cn(
-                "group flex items-center gap-3.5 rounded-xl px-4 py-2.5 text-[14px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+                "group flex items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
                 isCollapsed && "justify-center px-2.5",
                 isActive
                   ? "bg-gradient-to-r from-[#1265F5] to-[#1D74FF] text-white shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
@@ -141,7 +141,7 @@ export function Sidebar({
               toast.info("Local admin session active. No login required in this mode.")
             }
             className={cn(
-              "group flex w-full items-center gap-3.5 rounded-xl px-4 py-2.5 text-[14px] font-medium text-[#DCE8FF] transition-all duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+              "group flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-[#DCE8FF] transition-all duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
               isCollapsed && "justify-center px-2.5"
             )}
           >
