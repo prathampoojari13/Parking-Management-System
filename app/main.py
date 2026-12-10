@@ -2,11 +2,16 @@
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api.v1.router import api_v1_router
 from app.core.config import get_settings
+from app.core.database import get_db
 from app.core.exceptions import register_exception_handlers
 
 logging.basicConfig(
@@ -40,6 +45,44 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
         return {"status": "ok", "service": settings.app_name}
+
+    @app.get("/health/db", tags=["Health"])
+    def database_health_check(db: Session = Depends(get_db)):
+        """Read-only diagnostic check for database connectivity and schema state."""
+        try:
+            db.execute(text("SELECT 1"))
+            connection = db.connection()
+            inspector = inspect(connection)
+            alembic_exists = inspector.has_table("alembic_version")
+            slots_exists = inspector.has_table("parking_slots")
+
+            alembic_revision: str | None = None
+            if alembic_exists:
+                alembic_revision = db.scalar(
+                    text("SELECT version_num FROM alembic_version LIMIT 1")
+                )
+        except SQLAlchemyError as exc:
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={
+                    "status": "error",
+                    "database": "unreachable",
+                    "schema_initialized": False,
+                    "alembic_version_table_exists": False,
+                    "parking_slots_table_exists": False,
+                    "alembic_revision": None,
+                    "error_type": type(exc).__name__,
+                },
+            )
+
+        return {
+            "status": "ok",
+            "database": "connected",
+            "schema_initialized": alembic_exists and slots_exists,
+            "alembic_version_table_exists": alembic_exists,
+            "parking_slots_table_exists": slots_exists,
+            "alembic_revision": alembic_revision,
+        }
 
     return app
 
