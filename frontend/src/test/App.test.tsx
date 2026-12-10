@@ -170,4 +170,40 @@ describe("Parking Management System Frontend", () => {
       expect(screen.getByText(/Slot A-01 Allocated/i)).toBeInTheDocument();
     });
   });
+
+  it("refreshes dashboard statistics when Refresh button is clicked", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("10")).toBeInTheDocument();
+    });
+
+    mockedApi.getDashboardStats.mockResolvedValueOnce({
+      total_slots: 12,
+      available_slots: 9,
+      occupied_slots: 3,
+      maintenance_slots: 0,
+      occupancy_rate_percent: 25,
+      active_sessions: 3,
+      completed_sessions_today: 2,
+      total_completed_sessions: 5,
+      total_revenue: "200.00",
+      revenue_today: "80.00",
+      pending_payments_count: 0,
+      pending_payments_amount: "0.00",
+      slots_by_vehicle_type: [],
+    });
+
+    await user.click(screen.getByRole("button", { name: /Refresh/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("12")).toBeInTheDocument();
+      expect(screen.getByText("9")).toBeInTheDocument();
+    });
+  });
 });

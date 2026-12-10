@@ -11,19 +11,24 @@ import {
   YAxis,
 } from "recharts";
 import {
+  Activity,
   ArrowRight,
   BarChart3,
   CarFront,
   CheckCircle2,
   Clock,
   CreditCard,
+  IndianRupee,
   LogOut,
   ParkingSquare,
+  RefreshCw,
   Tag,
+  TrendingUp,
   Zap,
 } from "lucide-react";
 import { parkingApi } from "@/api/client";
 import { Badge, statusTone } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/StateViews";
@@ -45,6 +50,16 @@ import {
 
 type RangeOption = "7d" | "30d";
 
+interface ActivityItem {
+  id: string;
+  kind: "ENTRY" | "EXIT" | "PAYMENT";
+  title: string;
+  subtitle: string;
+  timestamp: string;
+  badgeText: string;
+  badgeTone: "green" | "blue" | "purple";
+}
+
 export function DashboardPage() {
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -53,19 +68,24 @@ export function DashboardPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [rates, setRates] = useState<ParkingRate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<RangeOption>("7d");
   const [selectedSlot, setSelectedSlot] = useState<ParkingSlot | null>(null);
 
-  const fetchDashboard = useCallback(async () => {
-    setLoading(true);
+  const fetchDashboard = useCallback(async (silent = false) => {
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [statsRes, slotsRes, sessionsRes, paymentsRes, ratesRes] =
         await Promise.all([
           parkingApi.getDashboardStats(),
           parkingApi.listSlots(),
-          parkingApi.listSessions({ limit: 8 }),
+          parkingApi.listSessions({ limit: 10 }),
           parkingApi.listPayments(),
           parkingApi.listRates(true),
         ]);
@@ -78,11 +98,15 @@ export function DashboardPage() {
       setError(extractApiError(err, "Failed to load dashboard data."));
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     fetchDashboard();
+    const onFocus = () => fetchDashboard(true);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, [fetchDashboard]);
 
   // Build revenue trend strictly from real PAID payments grouped by day
@@ -115,6 +139,45 @@ export function DashboardPage() {
     return Array.from(buckets.values());
   }, [payments, range]);
 
+  // Combine recent sessions and paid payments into a unified activity feed
+  const recentActivity = useMemo<ActivityItem[]>(() => {
+    const items: ActivityItem[] = [];
+
+    for (const s of sessions) {
+      const isActive = s.status === "ACTIVE";
+      items.push({
+        id: `session-${s.id}`,
+        kind: isActive ? "ENTRY" : "EXIT",
+        title: isActive ? "Vehicle Entered" : "Vehicle Exited",
+        subtitle: `${s.vehicle.registration_number} • Slot ${s.slot.slot_number}`,
+        timestamp: isActive ? s.entry_time : s.exit_time ?? s.updated_at,
+        badgeText: isActive ? "Active" : formatINR(s.calculated_fee),
+        badgeTone: isActive ? "green" : "blue",
+      });
+    }
+
+    for (const p of payments) {
+      if (p.status === "PAID" && p.paid_at) {
+        items.push({
+          id: `payment-${p.id}`,
+          kind: "PAYMENT",
+          title: "Payment Received",
+          subtitle: `${p.payment_method} • ${p.transaction_reference ?? `Session #${p.session_id}`}`,
+          timestamp: p.paid_at,
+          badgeText: formatINR(p.amount),
+          badgeTone: "green",
+        });
+      }
+    }
+
+    return items
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      )
+      .slice(0, 5);
+  }, [sessions, payments]);
+
   const primaryRate = useMemo(() => {
     return (
       rates.find((r) => r.vehicle_type === "FOUR_WHEELER") ?? rates[0] ?? null
@@ -141,30 +204,44 @@ export function DashboardPage() {
       >
         <motion.img
           src="/images/parking-banner.jpg"
-          alt="Indoor multi-level parking facility with parked cars"
-          initial={{ scale: 1.05 }}
+          alt="Indoor parking facility with parked vehicles"
+          initial={{ scale: 1.04 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 0.9, ease: "easeOut" }}
-          className="h-44 w-full object-cover object-center sm:h-48"
+          transition={{ duration: 0.85, ease: "easeOut" }}
+          className="h-44 w-full object-cover object-center brightness-125 contrast-105 saturate-110 sm:h-52"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B2C6F]/95 via-[#1347A6]/80 to-[#1347A6]/25"
+          className="absolute inset-0 bg-gradient-to-r from-[#0B2E73] via-[#1447A6]/75 to-transparent"
         />
-        <div className="absolute inset-0 flex flex-col justify-center px-6 sm:px-8">
-          <h2 className="max-w-xl text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Welcome to
-            <br />
-            Parking Management System
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-blue-100 sm:text-base">
-            Smart Parking. Hassle-Free Experience.
-          </p>
+        <div className="absolute inset-0 flex items-center justify-between px-6 sm:px-8">
+          <div className="max-w-xl">
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl">
+              Welcome to
+              <br />
+              Parking Management System
+            </h2>
+            <p className="mt-2 text-sm font-medium text-blue-100 sm:text-base">
+              Smart Parking. Hassle-Free Experience.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchDashboard(true)}
+            disabled={refreshing}
+            className="hidden border-white/30 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:inline-flex"
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+            />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </Button>
         </div>
       </motion.section>
 
       {error && !loading ? (
-        <ErrorState message={error} onRetry={fetchDashboard} />
+        <ErrorState message={error} onRetry={() => fetchDashboard()} />
       ) : (
         <>
           {/* 4 Summary Cards */}
@@ -178,7 +255,7 @@ export function DashboardPage() {
                 value: stats?.total_slots ?? 0,
                 icon: CarFront,
                 iconBg: "bg-blue-50 text-[#2563EB]",
-                accent: "from-blue-50/80 to-transparent",
+                accent: "from-blue-100/80 via-blue-50/40 to-transparent",
               },
               {
                 title: "Available",
@@ -203,7 +280,7 @@ export function DashboardPage() {
                 value: stats?.active_sessions ?? 0,
                 icon: Clock,
                 iconBg: "bg-violet-50 text-violet-600",
-                accent: "from-violet-50/80 to-transparent",
+                accent: "from-violet-100/80 via-violet-50/40 to-transparent",
               },
             ].map((card, idx) => {
               const Icon = card.icon;
@@ -212,12 +289,12 @@ export function DashboardPage() {
                   key={card.title}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, delay: idx * 0.05 }}
+                  transition={{ duration: 0.24, delay: idx * 0.05 }}
                 >
-                  <Card className="relative overflow-hidden hover:shadow-card-hover">
+                  <Card className="relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
                     <CardContent className="p-5">
                       {loading ? (
-                        <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
+                        <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
                       ) : (
                         <>
                           <div className="flex items-center gap-4">
@@ -265,7 +342,7 @@ export function DashboardPage() {
                             <div
                               aria-hidden="true"
                               className={cn(
-                                "mt-4 h-3 w-full rounded-full bg-gradient-to-r opacity-70",
+                                "mt-5 h-3 w-full rounded-full bg-gradient-to-r",
                                 card.accent
                               )}
                             />
@@ -303,17 +380,19 @@ export function DashboardPage() {
                   <LoadingSkeleton rows={5} />
                 ) : revenueChartData.length === 0 ? (
                   <EmptyState
+                    icon={<TrendingUp className="h-5 w-5" />}
                     title="No paid revenue recorded yet"
                     description={`Total collected revenue is ${formatINR(
                       stats?.total_revenue
                     )}. Complete a vehicle exit and record a payment to populate the revenue trend.`}
                     action={
-                      <Link
-                        to="/payments"
-                        className="text-xs font-semibold text-[#2563EB] hover:underline"
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate("/payments")}
                       >
-                        Go to Payments →
-                      </Link>
+                        Go to Payments
+                      </Button>
                     }
                   />
                 ) : (
@@ -378,7 +457,12 @@ export function DashboardPage() {
                           stroke="#2563EB"
                           strokeWidth={2.5}
                           fill="url(#revenueGradient)"
-                          activeDot={{ r: 5, fill: "#1D4ED8", stroke: "#fff", strokeWidth: 2 }}
+                          activeDot={{
+                            r: 5,
+                            fill: "#1D4ED8",
+                            stroke: "#fff",
+                            strokeWidth: 2,
+                          }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -404,71 +488,61 @@ export function DashboardPage() {
               <CardContent>
                 {loading ? (
                   <LoadingSkeleton rows={4} />
-                ) : sessions.length === 0 ? (
+                ) : recentActivity.length === 0 ? (
                   <EmptyState
+                    icon={<Activity className="h-5 w-5" />}
                     title="No recent parking activity"
-                    description="Register a vehicle entry to see live parking sessions and fee updates here."
+                    description="Register a vehicle entry to see live parking sessions and payment updates here."
                     action={
-                      <Link
-                        to="/entry"
-                        className="text-xs font-semibold text-[#2563EB] hover:underline"
-                      >
-                        Register Vehicle Entry →
-                      </Link>
+                      <Button size="sm" onClick={() => navigate("/entry")}>
+                        Register Vehicle Entry
+                      </Button>
                     }
                   />
                 ) : (
                   <ul className="divide-y divide-slate-100">
-                    {sessions.slice(0, 5).map((s) => {
-                      const isActive = s.status === "ACTIVE";
-                      return (
-                        <li
-                          key={s.id}
-                          className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div
-                              className={cn(
-                                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-                                isActive
-                                  ? "bg-emerald-50 text-emerald-600"
-                                  : "bg-blue-50 text-[#2563EB]"
-                              )}
-                            >
-                              {isActive ? (
-                                <CarFront className="h-4 w-4" />
-                              ) : (
-                                <LogOut className="h-4 w-4" />
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-slate-800">
-                                {isActive ? "Vehicle Entered" : "Vehicle Exited"}
-                              </p>
-                              <p className="truncate text-xs text-slate-500">
-                                {s.vehicle.registration_number} • Slot{" "}
-                                {s.slot.slot_number}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-3">
-                            <span className="hidden text-xs text-slate-400 sm:inline">
-                              {formatTimeOnly(
-                                isActive ? s.entry_time : s.exit_time
-                              )}
-                            </span>
-                            {isActive ? (
-                              <Badge tone="green">Active</Badge>
+                    {recentActivity.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={cn(
+                              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+                              item.kind === "ENTRY" &&
+                                "bg-emerald-50 text-emerald-600",
+                              item.kind === "EXIT" && "bg-blue-50 text-[#2563EB]",
+                              item.kind === "PAYMENT" &&
+                                "bg-violet-50 text-violet-600"
+                            )}
+                          >
+                            {item.kind === "ENTRY" ? (
+                              <CarFront className="h-4 w-4" />
+                            ) : item.kind === "EXIT" ? (
+                              <LogOut className="h-4 w-4" />
                             ) : (
-                              <Badge tone="blue">
-                                {formatINR(s.calculated_fee)}
-                              </Badge>
+                              <CreditCard className="h-4 w-4" />
                             )}
                           </div>
-                        </li>
-                      );
-                    })}
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-800">
+                              {item.title}
+                            </p>
+                            <p className="truncate text-xs text-slate-500">
+                              {item.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="hidden text-xs text-slate-400 sm:inline">
+                            {formatTimeOnly(item.timestamp)}
+                          </span>
+                          <Badge tone={item.badgeTone}>{item.badgeText}</Badge>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </CardContent>
@@ -496,23 +570,22 @@ export function DashboardPage() {
                   <LoadingSkeleton rows={3} />
                 ) : slots.length === 0 ? (
                   <EmptyState
+                    icon={<ParkingSquare className="h-5 w-5" />}
                     title="No parking slots configured"
                     description="Create your first parking slot to start allocating vehicles."
                     action={
-                      <Link
-                        to="/slots"
-                        className="text-xs font-semibold text-[#2563EB] hover:underline"
-                      >
-                        Create Slots →
-                      </Link>
+                      <Button size="sm" onClick={() => navigate("/slots")}>
+                        Create Slots
+                      </Button>
                     }
                   />
                 ) : (
                   <>
                     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                       {slots.slice(0, 10).map((slot) => (
-                        <button
+                        <motion.button
                           key={slot.id}
+                          layout
                           type="button"
                           onClick={() => setSelectedSlot(slot)}
                           title={`${slot.slot_number} (${slot.status})`}
@@ -527,7 +600,7 @@ export function DashboardPage() {
                           )}
                         >
                           {slot.slot_number}
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
 
@@ -643,15 +716,13 @@ export function DashboardPage() {
                   </div>
                 ) : (
                   <EmptyState
+                    icon={<IndianRupee className="h-5 w-5" />}
                     title="No rates configured"
                     description="Configure vehicle rates before processing exits."
                     action={
-                      <Link
-                        to="/rates"
-                        className="text-xs font-semibold text-[#2563EB] hover:underline"
-                      >
-                        Configure Rates →
-                      </Link>
+                      <Button size="sm" onClick={() => navigate("/rates")}>
+                        Configure Rates
+                      </Button>
                     }
                   />
                 )}
@@ -706,23 +777,24 @@ export function DashboardPage() {
             </div>
 
             <div className="flex justify-end gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setSelectedSlot(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Close
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
                 onClick={() => {
                   setSelectedSlot(null);
                   navigate("/slots");
                 }}
-                className="rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 Open Slots Manager
-              </button>
+              </Button>
             </div>
           </div>
         )}

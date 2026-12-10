@@ -83,7 +83,7 @@ export function SettingsPage() {
             </p>
             <p>
               <strong>Banner Image Attribution:</strong>{" "}
-              <em>Underground parking 2.jpg</em> via Wikimedia Commons, licensed
+              <em>Underground parking 3.jpg</em> via Wikimedia Commons, licensed
               under CC BY-SA 4.0.
             </p>
           </CardContent>
