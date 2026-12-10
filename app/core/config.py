@@ -1,0 +1,37 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings with environment variable support."""
+
+    app_name: str = Field(default="Parking Management System", alias="APP_NAME")
+    app_version: str = Field(default="1.0.0", alias="APP_VERSION")
+    debug: bool = Field(default=False, alias="DEBUG")
+    environment: str = Field(default="development", alias="ENVIRONMENT")
+    api_v1_prefix: str = Field(default="/api/v1", alias="API_V1_PREFIX")
+    timezone: str = Field(default="UTC", alias="TIMEZONE")
+
+    database_url: str = Field(
+        default="postgresql+psycopg://postgres:postgres@localhost:5432/parking_db",
+        alias="DATABASE_URL",
+    )
+    db_pool_size: int = Field(default=5, alias="DB_POOL_SIZE")
+    db_max_overflow: int = Field(default=10, alias="DB_MAX_OVERFLOW")
+    db_echo: bool = Field(default=False, alias="DB_ECHO")
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings instance."""
+    return Settings()
