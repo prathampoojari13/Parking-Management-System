@@ -39,7 +39,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const renderNavContent = (isCollapsed: boolean) => (
-    <div className="flex h-full flex-col justify-between bg-[#0D224A] text-white">
+    <div className="flex h-full flex-col justify-between bg-gradient-to-b from-[#063B2B] to-[#0B5138] text-white">
       <div>
         {/* Brand */}
         <div
@@ -48,7 +48,7 @@ export function Sidebar({
             isCollapsed && "justify-center px-2"
           )}
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-lg font-extrabold text-white shadow-md">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#15803D] text-lg font-extrabold text-white shadow-md">
             P
           </div>
           {!isCollapsed && (
@@ -56,7 +56,7 @@ export function Sidebar({
               <p className="truncate text-sm font-bold tracking-tight text-white">
                 Parking
               </p>
-              <p className="truncate text-xs font-medium text-blue-200/90">
+              <p className="truncate text-xs font-medium text-emerald-100/85">
                 Management System
               </p>
             </div>
@@ -79,8 +79,8 @@ export function Sidebar({
                     "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150",
                     isCollapsed && "justify-center px-2.5",
                     isActive
-                      ? "bg-[#2563EB] text-white shadow-sm"
-                      : "text-blue-100/80 hover:bg-white/10 hover:text-white"
+                      ? "bg-[#15803D] text-white shadow-sm hover:bg-[#16A34A]"
+                      : "text-emerald-100/85 hover:bg-white/10 hover:text-white"
                   )
                 }
               >
@@ -102,8 +102,8 @@ export function Sidebar({
                 "group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150",
                 isCollapsed && "justify-center px-2.5",
                 isActive
-                  ? "bg-[#2563EB] text-white shadow-sm"
-                  : "text-blue-100/80 hover:bg-white/10 hover:text-white"
+                  ? "bg-[#15803D] text-white shadow-sm hover:bg-[#16A34A]"
+                  : "text-emerald-100/85 hover:bg-white/10 hover:text-white"
               )
             }
           >
@@ -118,7 +118,7 @@ export function Sidebar({
               toast.info("Local admin session active. No login required in this mode.")
             }
             className={cn(
-              "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-blue-100/80 transition-all duration-150 hover:bg-white/10 hover:text-white",
+              "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-emerald-100/85 transition-all duration-150 hover:bg-white/10 hover:text-white",
               isCollapsed && "justify-center px-2.5"
             )}
           >
@@ -132,20 +132,20 @@ export function Sidebar({
       {!isCollapsed && (
         <div
           aria-hidden="true"
-          className="pointer-events-none relative mx-3 mb-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-t from-[#091733] to-[#132E62] p-3.5"
+          className="pointer-events-none relative mx-3 mb-4 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-t from-[#04291E] to-[#0B5138] p-3.5"
         >
           <div className="flex items-end justify-between">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB]/90 text-white shadow">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#15803D] text-white shadow">
                 <CarFront className="h-4 w-4" />
               </div>
               <div className="leading-tight">
                 <p className="text-[11px] font-semibold text-white">Smart Gate</p>
-                <p className="text-[10px] text-blue-200/80">Auto Slot Control</p>
+                <p className="text-[10px] text-emerald-100/80">Auto Slot Control</p>
               </div>
             </div>
             <div className="flex flex-col items-end">
-              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#2563EB] text-[10px] font-bold text-white">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#15803D] text-[10px] font-bold text-white">
                 P
               </span>
               <div className="mt-1 h-1 w-10 rounded-full bg-gradient-to-r from-rose-500 via-white to-rose-500 opacity-85" />
@@ -190,7 +190,7 @@ export function Sidebar({
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation menu"
-                className="absolute right-3 top-4 rounded-lg p-1.5 text-blue-200 hover:bg-white/10 hover:text-white"
+                className="absolute right-3 top-4 rounded-lg p-1.5 text-emerald-100/85 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
