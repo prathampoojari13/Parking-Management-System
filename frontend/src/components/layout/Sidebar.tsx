@@ -48,8 +48,33 @@ export function Sidebar({
             isCollapsed && "justify-center px-2"
           )}
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1A74FF] to-[#125BE0] text-2xl font-extrabold text-white shadow-[0_6px_16px_-4px_rgba(18,101,245,0.55)]">
-            P
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1A74FF] to-[#125BE0] text-white shadow-[0_6px_16px_-4px_rgba(18,101,245,0.55)]">
+            <svg
+              viewBox="0 0 36 36"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-7 w-7"
+              aria-hidden="true"
+            >
+              {/* Outer rounded parking bay arch */}
+              <path
+                d="M7 27V12.5C7 9.46243 9.46243 7 12.5 7H23.5C26.5376 7 29 9.46243 29 12.5V27"
+                stroke="white"
+                strokeOpacity="0.45"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              {/* Stylized P + car roofline */}
+              <path
+                d="M14 25V12.5H19.5C21.9853 12.5 24 14.2909 24 16.5C24 18.7091 21.9853 20.5 19.5 20.5H14"
+                stroke="white"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Subtle road / bay indicator dot */}
+              <circle cx="24" cy="25" r="2" fill="#93C5FD" />
+            </svg>
           </div>
           {!isCollapsed && (
             <div className="min-w-0 leading-[1.2]">
