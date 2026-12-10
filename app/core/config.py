@@ -1,8 +1,25 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_database_url(url: str) -> str:
+    """Normalize PostgreSQL URLs to use the installed psycopg (v3) driver.
+
+    Hosted providers (Render, Neon, etc.) often supply ``postgres://`` or
+    ``postgresql://`` URLs, which SQLAlchemy otherwise routes to ``psycopg2``.
+    Preserves query parameters such as ``sslmode=require`` and SQLite URLs.
+    """
+    cleaned = url.strip()
+    if cleaned.startswith("postgres://"):
+        return "postgresql+psycopg://" + cleaned[len("postgres://") :]
+    if cleaned.startswith("postgresql://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql://") :]
+    if cleaned.startswith("postgresql+psycopg2://"):
+        return "postgresql+psycopg://" + cleaned[len("postgresql+psycopg2://") :]
+    return cleaned
 
 
 class Settings(BaseSettings):
@@ -28,6 +45,13 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://postgres:postgres@localhost:5432/parking_db",
         alias="DATABASE_URL",
     )
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        if isinstance(value, str):
+            return normalize_database_url(value)
+        return value
     db_pool_size: int = Field(default=5, alias="DB_POOL_SIZE")
     db_max_overflow: int = Field(default=10, alias="DB_MAX_OVERFLOW")
     db_echo: bool = Field(default=False, alias="DB_ECHO")

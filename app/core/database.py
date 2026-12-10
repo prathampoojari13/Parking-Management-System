@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.core.config import get_settings
+from app.core.config import get_settings, normalize_database_url
 
 
 def utc_now() -> datetime:
@@ -22,7 +22,7 @@ class Base(DeclarativeBase):
 def build_engine(database_url: str | None = None, echo: bool | None = None) -> Engine:
     """Create a SQLAlchemy Engine configured for PostgreSQL or SQLite."""
     settings = get_settings()
-    url = database_url or settings.database_url
+    url = normalize_database_url(database_url or settings.database_url)
     echo_sql = settings.db_echo if echo is None else echo
 
     if url.startswith("sqlite"):
