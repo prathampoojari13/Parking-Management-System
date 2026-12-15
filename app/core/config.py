@@ -40,6 +40,10 @@ class Settings(BaseSettings):
         ],
         alias="CORS_ORIGINS",
     )
+    cors_origin_regex: str | None = Field(
+        default=r"https://.*\.vercel\.app",
+        alias="CORS_ORIGIN_REGEX",
+    )
 
     database_url: str = Field(
         default="postgresql+psycopg://postgres:postgres@localhost:5432/parking_db",

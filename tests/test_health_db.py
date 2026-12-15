@@ -135,3 +135,20 @@ def test_health_db_connection_failure_returns_503_without_secrets():
     assert "secret_pass" not in raw_body
     assert "secret-host.neon.tech" not in raw_body
     assert "SELECT 1" not in raw_body
+
+
+def test_cors_allows_vercel_preview_and_production_origins():
+    app = create_app()
+    with TestClient(app) as client:
+        resp = client.options(
+            "/api/v1/dashboard/stats",
+            headers={
+                "Origin": "https://parking-management-system.vercel.app",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+    assert resp.status_code == 200
+    assert (
+        resp.headers.get("access-control-allow-origin")
+        == "https://parking-management-system.vercel.app"
+    )

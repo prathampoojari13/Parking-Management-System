@@ -21,13 +21,14 @@ import type {
   VehicleType,
 } from "@/types/api";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 export const API_V1_PREFIX = import.meta.env.VITE_API_V1_PREFIX || "/api/v1";
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -39,7 +40,7 @@ export const parkingApi = {
   // Health
   getHealth: async (): Promise<HealthResponse> => {
     const { data } = await apiClient.get<HealthResponse>("/health", {
-      timeout: 4000,
+      timeout: 25000,
     });
     return data;
   },
