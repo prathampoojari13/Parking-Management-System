@@ -45,6 +45,7 @@ export function VehicleEntryPage() {
   const [availableSlots, setAvailableSlots] = useState<ParkingSlot[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
 
   const {
     register,
@@ -70,14 +71,18 @@ export function VehicleEntryPage() {
 
   const loadAvailableSlots = useCallback(async (vType: VehicleType) => {
     setLoadingSlots(true);
+    setSlotsError(null);
     try {
       const slots = await parkingApi.listAvailableSlots({ vehicle_type: vType });
       setAvailableSlots(slots);
       setSelectedSlotId((prev) =>
         prev && slots.some((s) => s.id === prev) ? prev : null
       );
-    } catch {
+    } catch (err) {
       setAvailableSlots([]);
+      setSlotsError(
+        extractApiError(err, "Failed to load available slots.")
+      );
     } finally {
       setLoadingSlots(false);
     }
@@ -205,6 +210,21 @@ export function VehicleEntryPage() {
 
                   {loadingSlots ? (
                     <div className="h-10 animate-pulse rounded-xl bg-slate-100" />
+                  ) : slotsError ? (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+                    >
+                      <span>{slotsError}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void loadAvailableSlots(watchedVehicleType)}
+                      >
+                        Retry
+                      </Button>
+                    </div>
                   ) : availableSlots.length === 0 ? (
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                       No available slots for{" "}

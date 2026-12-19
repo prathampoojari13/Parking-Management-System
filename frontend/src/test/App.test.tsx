@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError } from "axios";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/App";
 import { AUTH_TOKEN_KEY, parkingApi } from "@/api/client";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { AuthProvider } from "@/context/AuthContext";
 
 vi.mock("@/api/client", async () => {
@@ -359,6 +361,198 @@ describe("Parking Management System Frontend", () => {
     await waitFor(() => {
       expect(mockedApi.registerExit).toHaveBeenCalledWith({ session_id: 77 });
       expect(screen.getByText(/Exit Completed/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders ErrorBoundary fallback and recovers on Try Again", async () => {
+    const user = userEvent.setup();
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    let shouldThrow = true;
+
+    function Bomb() {
+      if (shouldThrow) {
+        throw new Error("Simulated render crash");
+      }
+      return <div>Recovered Content</div>;
+    }
+
+    render(
+      <ErrorBoundary fallbackTitle="Test Fallback">
+        <Bomb />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByText("Test Fallback")).toBeInTheDocument();
+    expect(screen.getByText("Simulated render crash")).toBeInTheDocument();
+
+    shouldThrow = false;
+    await user.click(screen.getByRole("button", { name: /Try Again/i }));
+    expect(screen.getByText("Recovered Content")).toBeInTheDocument();
+    consoleSpy.mockRestore();
+  });
+
+  it("renders and navigates across Dashboard, Slots, Entry, Exit, and Charges", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+    renderApp("/");
+
+    await waitFor(() => {
+      expect(screen.getByText(/Welcome to/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("link", { name: "Parking Slots" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Parking Slots" })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("link", { name: "Vehicle Entry" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Vehicle Entry" })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("link", { name: "Vehicle Exit" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Vehicle Exit" })
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("link", { name: "Parking Charges" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Parking Charges" })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("shows loading state while login request is in flight", async () => {
+    const user = userEvent.setup();
+    let resolveLogin!: (value: Awaited<ReturnType<typeof parkingApi.login>>) => void;
+    mockedApi.login.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLogin = resolve;
+        })
+    );
+
+    renderApp("/login");
+
+    await user.type(screen.getByLabelText("Admin Email"), "admin@parking.local");
+    await user.type(screen.getByLabelText("Password"), "secret123");
+    await user.click(screen.getByRole("button", { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /Signing In/i })
+      ).toBeDisabled();
+    });
+
+    resolveLogin({
+      access_token: "jwt-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      admin: {
+        id: 1,
+        email: "admin@parking.local",
+        full_name: "Parking Admin",
+        is_active: true,
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Welcome to/i)).toBeInTheDocument();
+    });
+  });
+
+  it("preserves admin session on transient network error and recovers on retry", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+    mockedApi.getMe
+      .mockRejectedValueOnce(new Error("Network Error"))
+      .mockResolvedValueOnce({
+        id: 1,
+        email: "admin@parking.local",
+        full_name: "Parking Admin",
+        is_active: true,
+      });
+
+    renderApp("/slots");
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Connecting to Backend Server/i)
+      ).toBeInTheDocument();
+    });
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe("valid-token");
+
+    await user.click(screen.getByRole("button", { name: /Retry Connection/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Parking Slots" })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("clears session and redirects to login on 401 from /auth/me", async () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, "expired-token");
+    const err401 = new AxiosError(
+      "Unauthorized",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 401,
+        statusText: "Unauthorized",
+        headers: {},
+        config: {} as never,
+        data: { detail: "Invalid token" },
+      }
+    );
+    mockedApi.getMe.mockRejectedValueOnce(err401);
+
+    renderApp("/slots");
+
+    await waitFor(() => {
+      expect(screen.getByText("Administrator Sign In")).toBeInTheDocument();
+    });
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
+  });
+
+  it("displays slot-loading error on Vehicle Entry and retries successfully", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+    mockedApi.listAvailableSlots
+      .mockRejectedValueOnce(new Error("Request timed out"))
+      .mockResolvedValueOnce([
+        {
+          id: 9,
+          slot_number: "B-02",
+          floor: "2",
+          vehicle_type: "FOUR_WHEELER",
+          status: "AVAILABLE",
+          is_active: true,
+          created_at: "2026-12-10T10:00:00Z",
+          updated_at: "2026-12-10T10:00:00Z",
+        },
+      ]);
+
+    renderApp("/entry");
+
+    await waitFor(() => {
+      expect(screen.getByText("Request timed out")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("B-02 (F2)")).toBeInTheDocument();
     });
   });
 });

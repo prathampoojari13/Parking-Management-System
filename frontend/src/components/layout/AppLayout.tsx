@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
+import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -24,18 +25,21 @@ export function AppLayout() {
         />
 
         <main className="flex-1 p-4 sm:p-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
-              className="mx-auto max-w-[1400px]"
+          <motion.div
+            key={location.pathname}
+            initial={{ y: 6 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="mx-auto max-w-[1400px]"
+          >
+            <ErrorBoundary
+              resetKey={location.pathname}
+              fallbackTitle="Page failed to render"
+              fallbackMessage="An unexpected error occurred on this page. Try again or choose another section from the sidebar."
             >
               <Outlet />
-            </motion.div>
-          </AnimatePresence>
+            </ErrorBoundary>
+          </motion.div>
         </main>
       </div>
     </div>

@@ -33,7 +33,7 @@ export const AUTH_TOKEN_KEY = "pms_admin_token";
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 60000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -91,7 +91,7 @@ export const parkingApi = {
   // Health
   getHealth: async (): Promise<HealthResponse> => {
     const { data } = await apiClient.get<HealthResponse>("/health", {
-      timeout: 25000,
+      timeout: 45000,
     });
     return data;
   },
