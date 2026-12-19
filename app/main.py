@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import Depends, FastAPI, status
@@ -13,11 +14,23 @@ from app.api.v1.router import api_v1_router
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import register_exception_handlers
+from scripts.provision_admin import provision_admin_from_env
+
+logger = logging.getLogger(__name__)
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    try:
+        provision_admin_from_env()
+    except SQLAlchemyError as exc:
+        logger.warning("Skipping env admin provisioning during startup: %s", type(exc).__name__)
+    yield
 
 
 def create_app() -> FastAPI:
@@ -29,6 +42,7 @@ def create_app() -> FastAPI:
         debug=settings.debug,
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=_lifespan,
     )
 
     app.add_middleware(

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { CheckCircle2, CreditCard, LogOut, Search } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, Loader2, LogOut, Search } from "lucide-react";
 import { toast } from "sonner";
 import { parkingApi } from "@/api/client";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Modal } from "@/components/ui/Modal";
 import {
   EmptyState,
   ErrorState,
@@ -18,15 +19,17 @@ import {
   formatINR,
   normalizeRegistrationNumber,
 } from "@/lib/utils";
-import type { ParkingSession } from "@/types/api";
+import type { ParkingExitPreview, ParkingSession } from "@/types/api";
 
 export function VehicleExitPage() {
-  const navigate = useNavigate();
   const [activeSessions, setActiveSessions] = useState<ParkingSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [processingId, setProcessingId] = useState<number | null>(null);
+
+  const [previewLoadingId, setPreviewLoadingId] = useState<number | null>(null);
+  const [exitPreview, setExitPreview] = useState<ParkingExitPreview | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [completedExit, setCompletedExit] = useState<ParkingSession | null>(
     null
   );
@@ -57,21 +60,37 @@ export function VehicleExitPage() {
     loadActiveSessions(normalizeRegistrationNumber(searchQuery));
   };
 
-  const handleExit = async (session: ParkingSession) => {
-    setProcessingId(session.id);
+  const handleRequestPreview = async (session: ParkingSession) => {
+    setPreviewLoadingId(session.id);
     try {
-      const exited = await parkingApi.registerExit({ session_id: session.id });
+      const preview = await parkingApi.previewExit(session.id);
+      setExitPreview(preview);
+    } catch (err) {
+      toast.error(
+        extractApiError(err, "Failed to calculate exit charge preview.")
+      );
+    } finally {
+      setPreviewLoadingId(null);
+    }
+  };
+
+  const handleConfirmExit = async () => {
+    if (!exitPreview) return;
+    setConfirming(true);
+    try {
+      const exited = await parkingApi.registerExit({
+        session_id: exitPreview.session_id,
+      });
       setCompletedExit(exited);
+      setExitPreview(null);
       toast.success(
-        `Exit processed for ${exited.vehicle.registration_number}. Fee: ${formatINR(
-          exited.calculated_fee
-        )}`
+        `Exit confirmed for ${exited.vehicle.registration_number}. Slot ${exited.slot.slot_number} is now Available.`
       );
       await loadActiveSessions(normalizeRegistrationNumber(searchQuery));
     } catch (err) {
       toast.error(extractApiError(err, "Failed to process vehicle exit."));
     } finally {
-      setProcessingId(null);
+      setConfirming(false);
     }
   };
 
@@ -82,42 +101,41 @@ export function VehicleExitPage() {
           Vehicle Exit
         </h2>
         <p className="text-sm text-slate-500">
-          Select an active parking session to process exit. Duration, parking
-          charges, and slot release are computed atomically by the backend.
+          Select a parked vehicle to review backend-calculated duration and
+          charges before confirming exit.
         </p>
       </div>
 
-      {completedExit && (
-        <Card className="border-emerald-200 bg-emerald-50/70">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
-              <div>
-                <p className="text-sm font-bold text-emerald-950">
-                  Exit Completed — {completedExit.vehicle.registration_number} (Slot{" "}
-                  {completedExit.slot.slot_number} Released)
-                </p>
-                <p className="mt-0.5 text-xs text-emerald-800">
-                  Duration: {formatDuration(completedExit.duration_minutes)} •
-                  Calculated Fee:{" "}
-                  <span className="font-bold">
-                    {formatINR(completedExit.calculated_fee)}
-                  </span>
-                </p>
-              </div>
-            </div>
-            <Button
-              size="sm"
-              onClick={() =>
-                navigate(`/payments?sessionId=${completedExit.id}`)
-              }
-            >
-              <CreditCard className="h-4 w-4" />
-              Proceed to Payment
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      <AnimatePresence>
+        {completedExit && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+          >
+            <Card className="border-emerald-200 bg-emerald-50/80">
+              <CardContent className="flex items-start gap-3 p-5">
+                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                <div>
+                  <p className="text-sm font-bold text-emerald-950">
+                    Exit Completed — {completedExit.vehicle.registration_number}{" "}
+                    (Slot {completedExit.slot.slot_number} Released)
+                  </p>
+                  <p className="mt-0.5 text-xs text-emerald-800">
+                    Exit Time: {formatDateTime(completedExit.exit_time)} •
+                    Duration: {formatDuration(completedExit.duration_minutes)} •
+                    Final Charge:{" "}
+                    <span className="font-bold">
+                      {formatINR(completedExit.calculated_fee)}
+                    </span>
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Search bar */}
       <Card>
@@ -161,7 +179,7 @@ export function VehicleExitPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Active Sessions ({activeSessions.length})</CardTitle>
+            <CardTitle>Currently Parked Vehicles ({activeSessions.length})</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -197,13 +215,20 @@ export function VehicleExitPage() {
                       <td className="px-5 py-3.5 text-right">
                         <Button
                           size="sm"
-                          disabled={processingId === session.id}
-                          onClick={() => handleExit(session)}
+                          disabled={previewLoadingId === session.id}
+                          onClick={() => handleRequestPreview(session)}
                         >
-                          <LogOut className="h-3.5 w-3.5" />
-                          {processingId === session.id
-                            ? "Processing..."
-                            : "Process Exit"}
+                          {previewLoadingId === session.id ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Calculating...
+                            </>
+                          ) : (
+                            <>
+                              <LogOut className="h-3.5 w-3.5" />
+                              Review Exit & Charge
+                            </>
+                          )}
                         </Button>
                       </td>
                     </tr>
@@ -214,6 +239,75 @@ export function VehicleExitPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Exit Charge Confirmation Modal */}
+      <Modal
+        open={exitPreview !== null}
+        onClose={() => !confirming && setExitPreview(null)}
+        title="Confirm Vehicle Exit"
+        description="Duration and payable charge calculated by the backend."
+      >
+        {exitPreview && (
+          <div className="space-y-4">
+            <dl className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs">
+              <div>
+                <dt className="text-slate-500">Vehicle</dt>
+                <dd className="mt-0.5 font-mono text-sm font-bold text-slate-900">
+                  {exitPreview.registration_number}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Parking Slot</dt>
+                <dd className="mt-0.5 font-semibold text-slate-800">
+                  {exitPreview.slot_number} (Floor {exitPreview.floor})
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Entry Time</dt>
+                <dd className="mt-0.5 text-slate-700">
+                  {formatDateTime(exitPreview.entry_time)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Duration</dt>
+                <dd className="mt-0.5 font-semibold text-slate-800">
+                  {formatDuration(exitPreview.duration_minutes)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex items-center justify-between rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-blue-800">
+                Amount Payable
+              </span>
+              <span className="text-2xl font-extrabold text-[#1D4ED8]">
+                {formatINR(exitPreview.estimated_fee)}
+              </span>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={confirming}
+                onClick={() => setExitPreview(null)}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleConfirmExit} disabled={confirming}>
+                {confirming ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Completing Exit...
+                  </>
+                ) : (
+                  "Confirm Exit & Release Slot"
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

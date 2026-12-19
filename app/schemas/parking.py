@@ -14,6 +14,7 @@ class ParkingEntryRequest(BaseModel):
 
     registration_number: str = Field(..., min_length=3, max_length=32, examples=["MH12AB1234"])
     vehicle_type: VehicleType | None = None
+    slot_id: int | None = Field(default=None, ge=1)
     owner_name: str | None = Field(default=None, max_length=120)
     owner_phone: str | None = Field(default=None, max_length=20)
     notes: str | None = Field(default=None, max_length=500)
@@ -99,3 +100,18 @@ class ParkingSessionResponse(BaseModel):
     payments: list[PaymentSummary] = []
     created_at: datetime
     updated_at: datetime
+
+
+class ParkingExitPreviewResponse(BaseModel):
+    """Read-only exit preview calculated by the backend before confirming exit."""
+
+    session_id: int
+    registration_number: str
+    vehicle_type: VehicleType
+    slot_id: int
+    slot_number: str
+    floor: str
+    entry_time: datetime
+    preview_time: datetime
+    duration_minutes: int
+    estimated_fee: Decimal

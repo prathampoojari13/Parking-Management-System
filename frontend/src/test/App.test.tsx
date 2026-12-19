@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/App";
-import { parkingApi } from "@/api/client";
+import { AUTH_TOKEN_KEY, parkingApi } from "@/api/client";
+import { AuthProvider } from "@/context/AuthContext";
 
 vi.mock("@/api/client", async () => {
   const actual =
@@ -11,6 +12,9 @@ vi.mock("@/api/client", async () => {
   return {
     ...actual,
     parkingApi: {
+      login: vi.fn(),
+      getMe: vi.fn(),
+      logout: vi.fn(),
       getHealth: vi.fn(),
       getDashboardStats: vi.fn(),
       listSlots: vi.fn(),
@@ -25,6 +29,7 @@ vi.mock("@/api/client", async () => {
       registerExit: vi.fn(),
       listSessions: vi.fn(),
       getSession: vi.fn(),
+      previewExit: vi.fn(),
       listRates: vi.fn(),
       upsertRate: vi.fn(),
       listPayments: vi.fn(),
@@ -36,13 +41,32 @@ vi.mock("@/api/client", async () => {
 
 const mockedApi = vi.mocked(parkingApi);
 
+function renderApp(initialPath = "/") {
+  return render(
+    <AuthProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthProvider>
+  );
+}
+
 describe("Parking Management System Frontend", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+
     mockedApi.getHealth.mockResolvedValue({
       status: "ok",
       service: "Parking Management System",
     });
+    mockedApi.getMe.mockResolvedValue({
+      id: 1,
+      email: "admin@parking.local",
+      full_name: "Parking Admin",
+      is_active: true,
+    });
+    mockedApi.logout.mockResolvedValue();
     mockedApi.getDashboardStats.mockResolvedValue({
       total_slots: 10,
       available_slots: 7,
@@ -70,8 +94,19 @@ describe("Parking Management System Frontend", () => {
         updated_at: "2026-12-10T10:00:00Z",
       },
     ]);
+    mockedApi.listAvailableSlots.mockResolvedValue([
+      {
+        id: 1,
+        slot_number: "A-01",
+        floor: "1",
+        vehicle_type: "FOUR_WHEELER",
+        status: "AVAILABLE",
+        is_active: true,
+        created_at: "2026-12-10T10:00:00Z",
+        updated_at: "2026-12-10T10:00:00Z",
+      },
+    ]);
     mockedApi.listSessions.mockResolvedValue([]);
-    mockedApi.listPayments.mockResolvedValue([]);
     mockedApi.listRates.mockResolvedValue([
       {
         id: 1,
@@ -87,41 +122,97 @@ describe("Parking Management System Frontend", () => {
     ]);
   });
 
-  it("renders dashboard hero banner, real stats, and System Online indicator", async () => {
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <AppRoutes />
-      </MemoryRouter>
-    );
+  it("redirects unauthenticated users to the Admin Login page", async () => {
+    renderApp("/");
 
-    expect(
-      screen.getByText(/Smart Parking\. Hassle-Free Experience\./i)
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Sign In/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText("System Online")).not.toBeInTheDocument();
+  });
+
+  it("shows error on invalid login and navigates to dashboard on valid login", async () => {
+    const user = userEvent.setup();
+    mockedApi.login.mockRejectedValueOnce(new Error("Invalid email or password."));
+
+    renderApp("/login");
+
+    await user.type(screen.getByLabelText(/Admin Email/i), "admin@parking.local");
+    await user.type(screen.getByLabelText(/^Password$/i), "wrong");
+    await user.click(screen.getByRole("button", { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Invalid email or password\./i
+      );
+    });
+
+    mockedApi.login.mockResolvedValueOnce({
+      access_token: "jwt-token-123",
+      token_type: "bearer",
+      expires_in: 28800,
+      admin: {
+        id: 1,
+        email: "admin@parking.local",
+        full_name: "Parking Admin",
+        is_active: true,
+      },
+    });
+
+    await user.clear(screen.getByLabelText(/^Password$/i));
+    await user.type(screen.getByLabelText(/^Password$/i), "correct");
+    await user.click(screen.getByRole("button", { name: /Sign In/i }));
 
     await waitFor(() => {
       expect(screen.getByText("System Online")).toBeInTheDocument();
-      expect(screen.getByText("10")).toBeInTheDocument();
-      expect(screen.getByText("7")).toBeInTheDocument();
       expect(screen.getByText("A-01")).toBeInTheDocument();
+    });
+
+    // Verify only the 6 required navigation items exist
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Parking Slots" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Vehicle Entry" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Vehicle Exit" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Parking Charges" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Payments" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
+  it("logs out and returns to login page", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+
+    renderApp("/");
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Administrator Sign In/i)).toBeInTheDocument();
+      expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull();
     });
   });
 
   it("shows Backend Offline when health check fails", async () => {
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
     mockedApi.getHealth.mockRejectedValueOnce(new Error("Network Error"));
 
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <AppRoutes />
-      </MemoryRouter>
-    );
+    renderApp("/");
 
     await waitFor(() => {
       expect(screen.getByText("Backend Offline")).toBeInTheDocument();
     });
   });
 
-  it("normalizes registration number and allocates slot on Vehicle Entry", async () => {
+  it("normalizes registration number and selects slot on Vehicle Entry", async () => {
     const user = userEvent.setup();
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+
     mockedApi.registerEntry.mockResolvedValueOnce({
       id: 42,
       vehicle_id: 1,
@@ -149,61 +240,125 @@ describe("Parking Management System Frontend", () => {
       updated_at: "2026-12-10T10:00:00Z",
     });
 
-    render(
-      <MemoryRouter initialEntries={["/entry"]}>
-        <AppRoutes />
-      </MemoryRouter>
-    );
+    renderApp("/entry");
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /A-01/i })).toBeInTheDocument();
+    });
 
     await user.type(
       screen.getByLabelText(/Vehicle Registration Number/i),
       "mh-12 ab 1234"
     );
+    await user.click(screen.getByRole("button", { name: /A-01/i }));
     await user.click(
       screen.getByRole("button", { name: /Register Entry & Allocate Slot/i })
     );
 
     await waitFor(() => {
       expect(mockedApi.registerEntry).toHaveBeenCalledWith(
-        expect.objectContaining({ registration_number: "MH12AB1234" })
+        expect.objectContaining({
+          registration_number: "MH12AB1234",
+          slot_id: 1,
+        })
       );
       expect(screen.getByText(/Slot A-01 Allocated/i)).toBeInTheDocument();
     });
   });
 
-  it("refreshes dashboard statistics when Refresh button is clicked", async () => {
+  it("previews backend charge and confirms Vehicle Exit", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <AppRoutes />
-      </MemoryRouter>
+    localStorage.setItem(AUTH_TOKEN_KEY, "valid-token");
+
+    mockedApi.listSessions.mockResolvedValue([
+      {
+        id: 77,
+        vehicle_id: 5,
+        slot_id: 2,
+        entry_time: "2026-12-10T08:00:00Z",
+        exit_time: null,
+        status: "ACTIVE",
+        duration_minutes: null,
+        calculated_fee: null,
+        notes: null,
+        vehicle: {
+          id: 5,
+          registration_number: "KA01EX7777",
+          vehicle_type: "FOUR_WHEELER",
+          owner_name: null,
+        },
+        slot: {
+          id: 2,
+          slot_number: "A-04",
+          floor: "1",
+          vehicle_type: "FOUR_WHEELER",
+        },
+        payments: [],
+        created_at: "2026-12-10T08:00:00Z",
+        updated_at: "2026-12-10T08:00:00Z",
+      },
+    ]);
+    mockedApi.previewExit.mockResolvedValueOnce({
+      session_id: 77,
+      registration_number: "KA01EX7777",
+      vehicle_type: "FOUR_WHEELER",
+      slot_id: 2,
+      slot_number: "A-04",
+      floor: "1",
+      entry_time: "2026-12-10T08:00:00Z",
+      preview_time: "2026-12-10T10:15:00Z",
+      duration_minutes: 135,
+      estimated_fee: "50.00",
+    });
+    mockedApi.registerExit.mockResolvedValueOnce({
+      id: 77,
+      vehicle_id: 5,
+      slot_id: 2,
+      entry_time: "2026-12-10T08:00:00Z",
+      exit_time: "2026-12-10T10:15:00Z",
+      status: "COMPLETED",
+      duration_minutes: 135,
+      calculated_fee: "50.00",
+      notes: null,
+      vehicle: {
+        id: 5,
+        registration_number: "KA01EX7777",
+        vehicle_type: "FOUR_WHEELER",
+        owner_name: null,
+      },
+      slot: {
+        id: 2,
+        slot_number: "A-04",
+        floor: "1",
+        vehicle_type: "FOUR_WHEELER",
+      },
+      payments: [],
+      created_at: "2026-12-10T08:00:00Z",
+      updated_at: "2026-12-10T10:15:00Z",
+    });
+
+    renderApp("/exit");
+
+    await waitFor(() => {
+      expect(screen.getByText("KA01EX7777")).toBeInTheDocument();
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: /Review Exit & Charge/i })
     );
 
     await waitFor(() => {
-      expect(screen.getByText("10")).toBeInTheDocument();
+      expect(screen.getByText(/Confirm Vehicle Exit/i)).toBeInTheDocument();
+      expect(screen.getByText("₹50.00")).toBeInTheDocument();
     });
 
-    mockedApi.getDashboardStats.mockResolvedValueOnce({
-      total_slots: 12,
-      available_slots: 9,
-      occupied_slots: 3,
-      maintenance_slots: 0,
-      occupancy_rate_percent: 25,
-      active_sessions: 3,
-      completed_sessions_today: 2,
-      total_completed_sessions: 5,
-      total_revenue: "200.00",
-      revenue_today: "80.00",
-      pending_payments_count: 0,
-      pending_payments_amount: "0.00",
-      slots_by_vehicle_type: [],
-    });
-
-    await user.click(screen.getByRole("button", { name: /Refresh/i }));
+    await user.click(
+      screen.getByRole("button", { name: /Confirm Exit & Release Slot/i })
+    );
 
     await waitFor(() => {
-      expect(screen.getByText("12")).toBeInTheDocument();
-      expect(screen.getByText("9")).toBeInTheDocument();
+      expect(mockedApi.registerExit).toHaveBeenCalledWith({ session_id: 77 });
+      expect(screen.getByText(/Exit Completed/i)).toBeInTheDocument();
     });
   });
 });

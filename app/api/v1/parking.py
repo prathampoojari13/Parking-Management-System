@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.models.enums import SessionStatus
 from app.schemas.parking import (
     ParkingEntryRequest,
+    ParkingExitPreviewResponse,
     ParkingExitRequest,
     ParkingSessionResponse,
 )
@@ -73,6 +74,18 @@ def get_session(
     db: Session = Depends(get_db),
 ) -> ParkingSessionResponse:
     return parking_service.get_session(db, session_id)
+
+
+@router.get(
+    "/sessions/{session_id}/exit-preview",
+    response_model=ParkingExitPreviewResponse,
+    summary="Preview backend-calculated parking duration and charge before exit",
+)
+def preview_exit(
+    session_id: int,
+    db: Session = Depends(get_db),
+) -> ParkingExitPreviewResponse:
+    return parking_service.preview_exit(db, session_id)
 
 
 @router.put(

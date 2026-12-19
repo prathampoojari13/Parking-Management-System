@@ -1,8 +1,12 @@
 import axios from "axios";
 import type {
+  AdminUser,
   DashboardStats,
   HealthResponse,
+  LoginRequest,
+  LoginResponse,
   ParkingEntryRequest,
+  ParkingExitPreview,
   ParkingExitRequest,
   ParkingRate,
   ParkingRateUpsert,
@@ -25,6 +29,7 @@ export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 export const API_V1_PREFIX = import.meta.env.VITE_API_V1_PREFIX || "/api/v1";
+export const AUTH_TOKEN_KEY = "pms_admin_token";
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -34,9 +39,55 @@ export const apiClient = axios.create({
   },
 });
 
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !error.config?.url?.includes("/auth/login")
+    ) {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      unauthorizedHandler?.();
+    }
+    return Promise.reject(error);
+  }
+);
+
 const v1 = (path: string) => `${API_V1_PREFIX}${path}`;
 
 export const parkingApi = {
+  // Authentication
+  login: async (payload: LoginRequest): Promise<LoginResponse> => {
+    const { data } = await apiClient.post<LoginResponse>(
+      v1("/auth/login"),
+      payload
+    );
+    return data;
+  },
+
+  getMe: async (): Promise<AdminUser> => {
+    const { data } = await apiClient.get<AdminUser>(v1("/auth/me"));
+    return data;
+  },
+
+  logout: async (): Promise<void> => {
+    await apiClient.post(v1("/auth/logout"));
+  },
+
   // Health
   getHealth: async (): Promise<HealthResponse> => {
     const { data } = await apiClient.get<HealthResponse>("/health", {
@@ -152,6 +203,13 @@ export const parkingApi = {
   getSession: async (sessionId: number): Promise<ParkingSession> => {
     const { data } = await apiClient.get<ParkingSession>(
       v1(`/parking/sessions/${sessionId}`)
+    );
+    return data;
+  },
+
+  previewExit: async (sessionId: number): Promise<ParkingExitPreview> => {
+    const { data } = await apiClient.get<ParkingExitPreview>(
+      v1(`/parking/sessions/${sessionId}/exit-preview`)
     );
     return data;
   },

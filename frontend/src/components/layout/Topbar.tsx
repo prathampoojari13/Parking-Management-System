@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Bell,
   CalendarClock,
   ChevronDown,
+  LogOut,
   Menu,
-  Settings,
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { toast } from "sonner";
 import { parkingApi } from "@/api/client";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -17,11 +18,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/slots": "Parking Slots",
   "/entry": "Vehicle Entry",
   "/exit": "Vehicle Exit",
-  "/payments": "Payments",
-  "/history": "Parking History",
-  "/rates": "Parking Rates",
-  "/reports": "Reports",
-  "/settings": "Settings",
+  "/charges": "Parking Charges",
 };
 
 interface TopbarProps {
@@ -31,6 +28,8 @@ interface TopbarProps {
 
 export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { admin, logout } = useAuth();
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
   const [profileOpen, setProfileOpen] = useState(false);
@@ -69,11 +68,23 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
     minute: "2-digit",
   });
 
+  const initials = (admin?.full_name || "PA")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    await logout();
+    toast.success("Signed out successfully.");
+    navigate("/login", { replace: true });
+  };
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">
-          {/* Mobile menu button */}
           <button
             type="button"
             onClick={onOpenMobileMenu}
@@ -83,7 +94,6 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             <Menu className="h-5 w-5" />
           </button>
 
-          {/* Desktop collapse button */}
           <button
             type="button"
             onClick={onToggleSidebar}
@@ -99,7 +109,6 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Real Backend Connectivity Indicator */}
           <div
             role="status"
             aria-live="polite"
@@ -133,22 +142,11 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             )}
           </div>
 
-          {/* Current Date & Time */}
           <div className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 md:flex">
             <CalendarClock className="h-4 w-4 text-slate-400" />
             <span>{formattedClock}</span>
           </div>
 
-          {/* Notification indicator */}
-          <Link
-            to="/payments"
-            aria-label="View payments and notifications"
-            className="relative rounded-xl p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-          >
-            <Bell className="h-4 w-4" />
-          </Link>
-
-          {/* Profile Menu */}
           <div className="relative">
             <button
               type="button"
@@ -158,7 +156,7 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
               className="flex items-center gap-1.5 rounded-full p-0.5 transition-colors hover:bg-slate-100"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D224A] text-xs font-bold text-white">
-                PJ
+                {initials || "PA"}
               </span>
               <ChevronDown className="hidden h-3.5 w-3.5 text-slate-500 sm:block" />
             </button>
@@ -166,22 +164,24 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             {profileOpen && (
               <div
                 onMouseLeave={() => setProfileOpen(false)}
-                className="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+                className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
               >
                 <div className="border-b border-slate-100 px-3 py-2">
-                  <p className="text-xs font-semibold text-slate-900">
-                    Parking Admin
+                  <p className="truncate text-xs font-semibold text-slate-900">
+                    {admin?.full_name ?? "Parking Administrator"}
                   </p>
-                  <p className="text-[11px] text-slate-500">CCA Project Console</p>
+                  <p className="truncate text-[11px] text-slate-500">
+                    {admin?.email ?? "Admin Session"}
+                  </p>
                 </div>
-                <Link
-                  to="/settings"
-                  onClick={() => setProfileOpen(false)}
-                  className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
                 >
-                  <Settings className="h-3.5 w-3.5" />
-                  Settings
-                </Link>
+                  <LogOut className="h-3.5 w-3.5" />
+                  Logout
+                </button>
               </div>
             )}
           </div>

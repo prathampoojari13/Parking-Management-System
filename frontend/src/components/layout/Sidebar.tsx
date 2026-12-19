@@ -1,19 +1,16 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  BarChart3,
   Car,
   CarFront,
-  CreditCard,
   Home,
   LogOut,
   ReceiptText,
-  Settings,
-  Tag,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SidebarParkingIllustration } from "@/components/layout/SidebarParkingIllustration";
+import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
 const MAIN_NAV = [
@@ -21,10 +18,7 @@ const MAIN_NAV = [
   { to: "/slots", label: "Parking Slots", icon: Car },
   { to: "/entry", label: "Vehicle Entry", icon: CarFront },
   { to: "/exit", label: "Vehicle Exit", icon: LogOut },
-  { to: "/payments", label: "Payments", icon: CreditCard },
-  { to: "/history", label: "Parking History", icon: Tag },
-  { to: "/rates", label: "Rates", icon: ReceiptText },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/charges", label: "Parking Charges", icon: ReceiptText },
 ];
 
 interface SidebarProps {
@@ -38,6 +32,17 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleLogout = async () => {
+    onCloseMobile();
+    await logout();
+    toast.success("Signed out successfully.");
+    navigate("/login", { replace: true });
+  };
+
   const renderNavContent = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#091D42] via-[#0D2757] to-[#102E63] text-white">
       <div className="shrink-0">
@@ -56,7 +61,6 @@ export function Sidebar({
               className="h-7 w-7"
               aria-hidden="true"
             >
-              {/* Outer rounded parking bay arch */}
               <path
                 d="M7 27V12.5C7 9.46243 9.46243 7 12.5 7H23.5C26.5376 7 29 9.46243 29 12.5V27"
                 stroke="white"
@@ -64,7 +68,6 @@ export function Sidebar({
                 strokeWidth="2.2"
                 strokeLinecap="round"
               />
-              {/* Stylized P + car roofline */}
               <path
                 d="M14 25V12.5H19.5C21.9853 12.5 24 14.2909 24 16.5C24 18.7091 21.9853 20.5 19.5 20.5H14"
                 stroke="white"
@@ -72,7 +75,6 @@ export function Sidebar({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              {/* Subtle road / bay indicator dot */}
               <circle cx="24" cy="25" r="2" fill="#93C5FD" />
             </svg>
           </div>
@@ -90,9 +92,13 @@ export function Sidebar({
         </div>
 
         {/* Primary Navigation */}
-        <nav aria-label="Primary Navigation" className="mt-1 space-y-0.5 px-3">
+        <nav aria-label="Primary Navigation" className="mt-2 space-y-1 px-3">
           {MAIN_NAV.map((item) => {
             const Icon = item.icon;
+            const isActive =
+              item.to === "/"
+                ? location.pathname === "/"
+                : location.pathname.startsWith(item.to);
             return (
               <NavLink
                 key={item.to}
@@ -100,73 +106,47 @@ export function Sidebar({
                 end={item.to === "/"}
                 onClick={onCloseMobile}
                 title={isCollapsed ? item.label : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    "group flex items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
-                    isCollapsed && "justify-center px-2.5",
-                    isActive
-                      ? "bg-gradient-to-r from-[#1265F5] to-[#1D74FF] text-white shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
-                      : "text-[#DCE8FF] hover:bg-white/10 hover:text-white"
-                  )
-                }
+                className={cn(
+                  "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+                  isCollapsed && "justify-center px-2.5",
+                  isActive
+                    ? "text-white"
+                    : "text-[#DCE8FF] hover:bg-white/10 hover:text-white"
+                )}
               >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      className={cn(
-                        "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
-                        isActive ? "text-white" : "text-[#B6CEFA]"
-                      )}
-                    />
-                    {!isCollapsed && (
-                      <span className="truncate">{item.label}</span>
-                    )}
-                  </>
+                {isActive && (
+                  <motion.span
+                    layoutId={
+                      isCollapsed ? "sidebarActivePillCollapsed" : "sidebarActivePill"
+                    }
+                    transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#1265F5] to-[#1D74FF] shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    "relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
+                    isActive ? "text-white" : "text-[#B6CEFA]"
+                  )}
+                />
+                {!isCollapsed && (
+                  <span className="relative z-10 truncate">{item.label}</span>
                 )}
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Divider + Secondary Navigation */}
-        <div className="mx-4 my-2 border-t border-white/15" />
+        {/* Divider + Logout */}
+        <div className="mx-4 my-3 border-t border-white/15" />
 
-        <div className="space-y-0.5 px-3">
-          <NavLink
-            to="/settings"
-            onClick={onCloseMobile}
-            title={isCollapsed ? "Settings" : undefined}
-            className={({ isActive }) =>
-              cn(
-                "group flex items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
-                isCollapsed && "justify-center px-2.5",
-                isActive
-                  ? "bg-gradient-to-r from-[#1265F5] to-[#1D74FF] text-white shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
-                  : "text-[#DCE8FF] hover:bg-white/10 hover:text-white"
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Settings
-                  className={cn(
-                    "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
-                    isActive ? "text-white" : "text-[#B6CEFA]"
-                  )}
-                />
-                {!isCollapsed && <span>Settings</span>}
-              </>
-            )}
-          </NavLink>
-
+        <div className="px-3">
           <button
             type="button"
             title={isCollapsed ? "Logout" : undefined}
-            onClick={() =>
-              toast.info("Local admin session active. No login required in this mode.")
-            }
+            onClick={handleLogout}
             className={cn(
-              "group flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-[13.5px] font-medium text-[#DCE8FF] transition-all duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+              "group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-medium text-[#DCE8FF] transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
               isCollapsed && "justify-center px-2.5"
             )}
           >

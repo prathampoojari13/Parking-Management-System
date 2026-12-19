@@ -2,21 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Edit3, ParkingSquare, Plus, Search } from "lucide-react";
+import { motion } from "framer-motion";
+import { CarFront, Edit3, ParkingSquare, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { parkingApi } from "@/api/client";
 import { Badge, statusTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Card, CardContent } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
 } from "@/components/ui/StateViews";
-import { cn, extractApiError, formatDateTime } from "@/lib/utils";
+import { cn, extractApiError, formatTimeOnly } from "@/lib/utils";
 import {
   VEHICLE_TYPE_LABELS,
+  type ParkingSession,
   type ParkingSlot,
   type SlotStatus,
   type VehicleType,
@@ -37,6 +39,7 @@ type CreateSlotValues = z.infer<typeof createSlotSchema>;
 
 export function SlotsPage() {
   const [slots, setSlots] = useState<ParkingSlot[]>([]);
+  const [activeSessions, setActiveSessions] = useState<ParkingSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -69,11 +72,15 @@ export function SlotsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await parkingApi.listSlots({
-        status: statusFilter === "ALL" ? undefined : statusFilter,
-        vehicle_type: typeFilter === "ALL" ? undefined : typeFilter,
-      });
-      setSlots(data);
+      const [slotsData, activeData] = await Promise.all([
+        parkingApi.listSlots({
+          status: statusFilter === "ALL" ? undefined : statusFilter,
+          vehicle_type: typeFilter === "ALL" ? undefined : typeFilter,
+        }),
+        parkingApi.listSessions({ status: "ACTIVE", limit: 200 }),
+      ]);
+      setSlots(slotsData);
+      setActiveSessions(activeData);
     } catch (err) {
       setError(extractApiError(err, "Failed to load parking slots."));
     } finally {
@@ -85,15 +92,27 @@ export function SlotsPage() {
     loadSlots();
   }, [loadSlots]);
 
+  const activeBySlotId = useMemo(() => {
+    const map = new Map<number, ParkingSession>();
+    for (const session of activeSessions) {
+      map.set(session.slot_id, session);
+    }
+    return map;
+  }, [activeSessions]);
+
   const filteredSlots = useMemo(() => {
     const q = search.trim().toUpperCase();
     if (!q) return slots;
-    return slots.filter(
-      (s) =>
+    return slots.filter((s) => {
+      const activeSess = activeBySlotId.get(s.id);
+      return (
         s.slot_number.toUpperCase().includes(q) ||
-        s.floor.toUpperCase().includes(q)
-    );
-  }, [slots, search]);
+        s.floor.toUpperCase().includes(q) ||
+        (activeSess?.vehicle.registration_number.toUpperCase().includes(q) ??
+          false)
+      );
+    });
+  }, [slots, search, activeBySlotId]);
 
   const onCreateSlot = async (values: CreateSlotValues) => {
     try {
@@ -119,6 +138,14 @@ export function SlotsPage() {
 
   const onSaveEdit = async () => {
     if (!editingSlot) return;
+    const activeSession = activeBySlotId.get(editingSlot.id);
+    if (activeSession && editStatus !== "OCCUPIED") {
+      toast.error(
+        `Slot ${editingSlot.slot_number} has parked vehicle ${activeSession.vehicle.registration_number}. Process Vehicle Exit first.`
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       const updated = await parkingApi.updateSlot(editingSlot.id, {
@@ -144,7 +171,8 @@ export function SlotsPage() {
             Parking Slots
           </h2>
           <p className="text-sm text-slate-500">
-            Create, inspect, and manage slot availability across floors.
+            View live slot availability, assigned vehicles, and manage parking
+            bays.
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -162,7 +190,7 @@ export function SlotsPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by slot number or floor..."
+              placeholder="Search by slot number, floor, or parked vehicle..."
               aria-label="Search parking slots"
               className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400"
             />
@@ -218,79 +246,88 @@ export function SlotsPage() {
           }
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Slot Inventory ({filteredSlots.length})</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-5 py-3">Slot</th>
-                    <th className="px-5 py-3">Floor</th>
-                    <th className="px-5 py-3">Vehicle Type</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Active</th>
-                    <th className="px-5 py-3">Last Updated</th>
-                    <th className="px-5 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredSlots.map((slot) => (
-                    <tr
-                      key={slot.id}
-                      className="transition-colors hover:bg-slate-50/80"
-                    >
-                      <td className="px-5 py-3.5 font-bold text-slate-900">
-                        <span
-                          className={cn(
-                            "inline-block rounded-lg border px-2.5 py-1 text-xs",
-                            slot.status === "AVAILABLE" &&
-                              "border-emerald-200 bg-emerald-50 text-emerald-700",
-                            slot.status === "OCCUPIED" &&
-                              "border-rose-200 bg-rose-50 text-rose-700",
-                            slot.status === "MAINTENANCE" &&
-                              "border-slate-200 bg-slate-100 text-slate-600"
-                          )}
-                        >
-                          {slot.slot_number}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 text-slate-700">{slot.floor}</td>
-                      <td className="px-5 py-3.5 text-slate-700">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filteredSlots.map((slot, idx) => {
+            const activeSession = activeBySlotId.get(slot.id);
+            const isOccupied = slot.status === "OCCUPIED";
+            const isAvailable = slot.status === "AVAILABLE";
+
+            return (
+              <motion.div
+                key={slot.id}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: Math.min(idx * 0.03, 0.25) }}
+                className={cn(
+                  "flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover",
+                  isAvailable && "border-emerald-200/90",
+                  isOccupied && "border-rose-200/90",
+                  slot.status === "MAINTENANCE" && "border-slate-200"
+                )}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span
+                        className={cn(
+                          "inline-block rounded-xl border px-3 py-1 text-sm font-extrabold",
+                          isAvailable &&
+                            "border-emerald-200 bg-emerald-50 text-emerald-700",
+                          isOccupied &&
+                            "border-rose-200 bg-rose-50 text-rose-700",
+                          slot.status === "MAINTENANCE" &&
+                            "border-slate-200 bg-slate-100 text-slate-600"
+                        )}
+                      >
+                        {slot.slot_number}
+                      </span>
+                      <p className="mt-2 text-xs font-medium text-slate-500">
+                        Floor {slot.floor} •{" "}
                         {VEHICLE_TYPE_LABELS[slot.vehicle_type]}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <Badge tone={statusTone(slot.status)}>
-                          {slot.status}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <Badge tone={slot.is_active ? "blue" : "gray"}>
-                          {slot.is_active ? "Active" : "Disabled"}
-                        </Badge>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-slate-500">
-                        {formatDateTime(slot.updated_at)}
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEdit(slot)}
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                      </p>
+                    </div>
+                    <Badge tone={statusTone(slot.status)}>{slot.status}</Badge>
+                  </div>
+
+                  {isOccupied && activeSession ? (
+                    <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 p-2.5 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-rose-900">
+                        <CarFront className="h-3.5 w-3.5 text-rose-600" />
+                        <span className="font-mono">
+                          {activeSession.vehicle.registration_number}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-rose-700">
+                        Parked since {formatTimeOnly(activeSession.entry_time)}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-500">
+                      {isAvailable
+                        ? "Ready for vehicle allocation"
+                        : "Unavailable for allocation"}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <Badge tone={slot.is_active ? "blue" : "gray"}>
+                    {slot.is_active ? "Active" : "Disabled"}
+                  </Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEdit(slot)}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                    Manage
+                  </Button>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
       )}
 
       {/* Create Slot Modal */}
@@ -311,7 +348,7 @@ export function SlotsPage() {
             <input
               id="slot_number"
               {...register("slot_number")}
-              placeholder="e.g. A-101"
+              placeholder="e.g. A-11"
               className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm uppercase"
             />
             {errors.slot_number && (
@@ -332,7 +369,7 @@ export function SlotsPage() {
               <input
                 id="floor"
                 {...register("floor")}
-                placeholder="e.g. 1 or B1"
+                placeholder="e.g. 1 or G"
                 className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"
               />
               {errors.floor && (
@@ -386,11 +423,21 @@ export function SlotsPage() {
       <Modal
         open={editingSlot !== null}
         onClose={() => setEditingSlot(null)}
-        title={`Edit Slot ${editingSlot?.slot_number ?? ""}`}
-        description="Slots with active sessions cannot be freed or disabled manually."
+        title={`Manage Slot ${editingSlot?.slot_number ?? ""}`}
+        description="Slots with parked vehicles cannot be marked available manually."
       >
         {editingSlot && (
           <div className="space-y-4">
+            {activeBySlotId.get(editingSlot.id) && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                Currently occupied by{" "}
+                <strong className="font-mono">
+                  {activeBySlotId.get(editingSlot.id)?.vehicle.registration_number}
+                </strong>
+                . Process Vehicle Exit to release this slot.
+              </div>
+            )}
+
             <div>
               <label
                 htmlFor="edit_floor"
@@ -416,8 +463,9 @@ export function SlotsPage() {
               <select
                 id="edit_status"
                 value={editStatus}
+                disabled={Boolean(activeBySlotId.get(editingSlot.id))}
                 onChange={(e) => setEditStatus(e.target.value as SlotStatus)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm disabled:bg-slate-100"
               >
                 <option value="AVAILABLE">AVAILABLE</option>
                 <option value="OCCUPIED">OCCUPIED</option>
@@ -429,6 +477,7 @@ export function SlotsPage() {
               <input
                 type="checkbox"
                 checked={editActive}
+                disabled={Boolean(activeBySlotId.get(editingSlot.id))}
                 onChange={(e) => setEditActive(e.target.checked)}
                 className="rounded"
               />

@@ -18,7 +18,9 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.database import build_engine, get_db
+from app.core.security import get_current_admin
 from app.main import create_app
+from app.models.admin_user import AdminUser
 
 
 def _resolve_postgres_test_url() -> str:
@@ -139,7 +141,17 @@ def pg_client(pg_session_factory) -> Generator[TestClient, None, None]:
         finally:
             db.close()
 
+    def _override_admin() -> AdminUser:
+        return AdminUser(
+            id=1,
+            email="admin@test.local",
+            full_name="Test Admin",
+            password_hash="test",
+            is_active=True,
+        )
+
     app.dependency_overrides[get_db] = _override_get_db
+    app.dependency_overrides[get_current_admin] = _override_admin
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

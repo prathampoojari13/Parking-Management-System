@@ -1,5 +1,6 @@
 """SQLAlchemy models package."""
 
+from app.models.admin_user import AdminUser
 from app.models.enums import (
     PaymentMethod,
     PaymentStatus,
@@ -14,6 +15,7 @@ from app.models.payment import Payment
 from app.models.vehicle import Vehicle
 
 __all__ = [
+    "AdminUser",
     "PaymentMethod",
     "PaymentStatus",
     "SessionStatus",

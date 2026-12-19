@@ -92,26 +92,44 @@ def register_entry(db: Session, payload: ParkingEntryRequest) -> ParkingSession:
                 error_code="DUPLICATE_ACTIVE_SESSION",
             )
 
-        # Find an available slot for this vehicle type.
+        # Select either the explicitly requested slot or the next available slot.
         # Use FOR UPDATE SKIP LOCKED on PostgreSQL for safe concurrent allocation.
-        slot_stmt = (
-            select(ParkingSlot)
-            .where(
-                ParkingSlot.vehicle_type == vehicle.vehicle_type,
-                ParkingSlot.status == SlotStatus.AVAILABLE,
-                ParkingSlot.is_active.is_(True),
+        if payload.slot_id is not None:
+            explicit_stmt = select(ParkingSlot).where(ParkingSlot.id == payload.slot_id)
+            if db.bind and db.bind.dialect.name == "postgresql":
+                explicit_stmt = explicit_stmt.with_for_update()
+            slot = db.scalar(explicit_stmt)
+            if slot is None:
+                raise NotFoundError(f"Parking slot with id {payload.slot_id} not found.")
+            if not slot.is_active or slot.status != SlotStatus.AVAILABLE:
+                raise ConflictError(
+                    f"Parking slot '{slot.slot_number}' is currently {slot.status.value} and cannot be assigned.",
+                    error_code="SLOT_UNAVAILABLE",
+                )
+            if slot.vehicle_type != vehicle.vehicle_type:
+                raise BusinessValidationError(
+                    f"Parking slot '{slot.slot_number}' is for '{slot.vehicle_type.value}', "
+                    f"not '{vehicle.vehicle_type.value}'."
+                )
+        else:
+            slot_stmt = (
+                select(ParkingSlot)
+                .where(
+                    ParkingSlot.vehicle_type == vehicle.vehicle_type,
+                    ParkingSlot.status == SlotStatus.AVAILABLE,
+                    ParkingSlot.is_active.is_(True),
+                )
+                .order_by(ParkingSlot.floor.asc(), ParkingSlot.slot_number.asc(), ParkingSlot.id.asc())
+                .limit(1)
             )
-            .order_by(ParkingSlot.floor.asc(), ParkingSlot.slot_number.asc(), ParkingSlot.id.asc())
-            .limit(1)
-        )
-        if db.bind and db.bind.dialect.name == "postgresql":
-            slot_stmt = slot_stmt.with_for_update(skip_locked=True)
+            if db.bind and db.bind.dialect.name == "postgresql":
+                slot_stmt = slot_stmt.with_for_update(skip_locked=True)
 
-        slot = db.scalar(slot_stmt)
-        if slot is None:
-            raise CapacityFullError(
-                f"No available parking slots for vehicle type '{vehicle.vehicle_type.value}'."
-            )
+            slot = db.scalar(slot_stmt)
+            if slot is None:
+                raise CapacityFullError(
+                    f"No available parking slots for vehicle type '{vehicle.vehicle_type.value}'."
+                )
 
         # Atomic conditional update to guard against concurrent allocation on any dialect.
         update_result = db.execute(
@@ -139,7 +157,7 @@ def register_entry(db: Session, payload: ParkingEntryRequest) -> ParkingSession:
         db.add(session_obj)
         db.flush()
         db.commit()
-    except (BusinessValidationError, ConflictError, CapacityFullError):
+    except (BusinessValidationError, ConflictError, CapacityFullError, NotFoundError):
         db.rollback()
         raise
     except IntegrityError as exc:
@@ -270,3 +288,32 @@ def list_sessions(
 def get_session(db: Session, session_id: int) -> ParkingSession:
     """Fetch a single parking session by ID."""
     return _load_session_with_relations(db, session_id)
+
+
+def preview_exit(db: Session, session_id: int) -> dict:
+    """Compute a read-only exit duration and fee preview using backend pricing rules."""
+    session_obj = _load_session_with_relations(db, session_id)
+    if session_obj.status != SessionStatus.ACTIVE:
+        raise BusinessValidationError(
+            f"Parking session {session_id} is already '{session_obj.status.value}'."
+        )
+
+    preview_time = utc_now()
+    entry_time = _ensure_utc(session_obj.entry_time)
+    elapsed_seconds = max(0.0, (preview_time - entry_time).total_seconds())
+    duration_minutes = math.ceil(elapsed_seconds / 60) if elapsed_seconds > 0 else 0
+    rate = get_active_rate_for_vehicle_type(db, session_obj.vehicle.vehicle_type)
+    estimated_fee = calculate_parking_fee(duration_minutes, rate)
+
+    return {
+        "session_id": session_obj.id,
+        "registration_number": session_obj.vehicle.registration_number,
+        "vehicle_type": session_obj.vehicle.vehicle_type,
+        "slot_id": session_obj.slot.id,
+        "slot_number": session_obj.slot.slot_number,
+        "floor": session_obj.slot.floor,
+        "entry_time": session_obj.entry_time,
+        "preview_time": preview_time,
+        "duration_minutes": duration_minutes,
+        "estimated_fee": estimated_fee,
+    }

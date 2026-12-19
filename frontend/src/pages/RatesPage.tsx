@@ -112,7 +112,7 @@ export function RatesPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-bold tracking-tight text-slate-900">
-          Parking Rates
+          Parking Charges
         </h2>
         <p className="text-sm text-slate-500">
           Configure backend billing tiers per vehicle type. All exit charges are

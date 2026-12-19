@@ -1,7 +1,7 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -59,6 +59,33 @@ class Settings(BaseSettings):
     db_pool_size: int = Field(default=5, alias="DB_POOL_SIZE")
     db_max_overflow: int = Field(default=10, alias="DB_MAX_OVERFLOW")
     db_echo: bool = Field(default=False, alias="DB_ECHO")
+
+    # Authentication (set JWT_SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD in environment)
+    jwt_secret_key: str = Field(
+        default="dev-secret-change-in-production",
+        alias="JWT_SECRET_KEY",
+    )
+    jwt_expire_minutes: int = Field(default=480, alias="JWT_EXPIRE_MINUTES")
+    admin_email: str | None = Field(default=None, alias="ADMIN_EMAIL")
+    admin_password: str | None = Field(default=None, alias="ADMIN_PASSWORD")
+    admin_full_name: str = Field(
+        default="Parking Administrator", alias="ADMIN_FULL_NAME"
+    )
+
+    @model_validator(mode="after")
+    def _validate_production_jwt_secret(self) -> "Settings":
+        if self.environment.strip().lower() == "production":
+            secret = self.jwt_secret_key.strip()
+            if (
+                not secret
+                or secret == "dev-secret-change-in-production"
+                or len(secret) < 16
+            ):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be set to a strong non-default secret "
+                    "(at least 16 characters) when ENVIRONMENT=production."
+                )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

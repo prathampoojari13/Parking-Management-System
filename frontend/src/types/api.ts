@@ -16,6 +16,25 @@ export interface HealthResponse {
   service: string;
 }
 
+export interface AdminUser {
+  id: number;
+  email: string;
+  full_name: string;
+  is_active: boolean;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  admin: AdminUser;
+}
+
 export interface ParkingSlot {
   id: number;
   slot_number: string;
@@ -122,9 +141,23 @@ export interface ParkingSession {
 export interface ParkingEntryRequest {
   registration_number: string;
   vehicle_type?: VehicleType | null;
+  slot_id?: number | null;
   owner_name?: string | null;
   owner_phone?: string | null;
   notes?: string | null;
+}
+
+export interface ParkingExitPreview {
+  session_id: number;
+  registration_number: string;
+  vehicle_type: VehicleType;
+  slot_id: number;
+  slot_number: string;
+  floor: string;
+  entry_time: string;
+  preview_time: string;
+  duration_minutes: number;
+  estimated_fee: string;
 }
 
 export interface ParkingExitRequest {
