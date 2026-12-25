@@ -61,6 +61,7 @@ export function DashboardPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<ParkingSlot | null>(null);
+  const [heroImgError, setHeroImgError] = useState(false);
 
   const fetchDashboard = useCallback(async (silent = false) => {
     if (silent) {
@@ -127,69 +128,47 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-gradient-to-r from-[#081C44] via-[#0F357A] to-[#174EB5] px-6 py-7 shadow-card sm:px-8 sm:py-8"
+        className="relative min-h-[204px] overflow-hidden rounded-2xl border border-blue-900/20 bg-gradient-to-r from-[#07183B] via-[#0B265B] to-[#0F357A] shadow-card sm:min-h-[224px]"
       >
-        {/* Subtle ambient radial glow & architectural grid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl"
-        />
-
-        {/* Crisp vector smart-parking bay artwork on the right */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 420 190"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="pointer-events-none absolute bottom-0 right-4 hidden h-full w-auto opacity-90 md:block"
-        >
-          {/* Perspective parking bay lines */}
-          <path
-            d="M40 185L125 98H395L350 185H40Z"
-            fill="#07193B"
-            fillOpacity="0.45"
-            stroke="#60A5FA"
-            strokeOpacity="0.22"
-            strokeWidth="1.2"
+        {!heroImgError && (
+          <motion.img
+            src="/images/smart-parking-hero.jpg"
+            alt="Modern smart parking facility with illuminated bays and overhead status indicators"
+            loading="eager"
+            onError={() => setHeroImgError(true)}
+            initial={{ scale: 1.03 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 0.7, ease: "easeOut" }}
+            className="absolute inset-0 h-full w-full object-cover object-right contrast-[1.03]"
           />
-          <line x1="150" y1="98" x2="98" y2="185" stroke="#93C5FD" strokeOpacity="0.28" strokeWidth="1.5" strokeDasharray="4 4" />
-          <line x1="230" y1="98" x2="192" y2="185" stroke="#93C5FD" strokeOpacity="0.28" strokeWidth="1.5" strokeDasharray="4 4" />
-          <line x1="310" y1="98" x2="286" y2="185" stroke="#93C5FD" strokeOpacity="0.28" strokeWidth="1.5" strokeDasharray="4 4" />
+        )}
 
-          {/* Illuminated P sign */}
-          <rect x="336" y="34" width="38" height="38" rx="9" fill="#1D74FF" stroke="#93C5FD" strokeOpacity="0.55" strokeWidth="1.5" />
-          <path d="M350 61V45H357C360.2 45 362.5 47 362.5 50C362.5 53 360.2 55 357 55H350" stroke="white" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="355" y1="72" x2="355" y2="108" stroke="#93C5FD" strokeOpacity="0.5" strokeWidth="2.5" />
+        {/* Directional dark-navy blend for crisp text contrast on the left while showcasing the photo on the right */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#07183B] via-[#07183B]/88 to-[#07183B]/20 sm:via-[#081F4D]/82 sm:to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-emerald-400/60 via-sky-400/35 to-transparent"
+        />
 
-          {/* Smart barrier arm */}
-          <rect x="64" y="122" width="14" height="32" rx="3" fill="#1E3A8A" stroke="#60A5FA" strokeOpacity="0.5" strokeWidth="1.2" />
-          <path d="M76 128L138 106" stroke="#F8FAFC" strokeWidth="4" strokeLinecap="round" />
-          <path d="M88 123.5L102 118.5M114 114.5L128 109.5" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
+        {/* Real-data bay availability badge in top-right when loaded */}
+        {stats && !loading && (
+          <div className="relative z-10 hidden justify-end px-6 pt-5 sm:flex sm:px-8">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-950/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              {stats.available_slots} / {stats.total_slots} Bays Open
+            </span>
+          </div>
+        )}
 
-          {/* Sleek parked car silhouette 1 (emerald slot) */}
-          <g transform="translate(132, 114)">
-            <circle cx="34" cy="-14" r="4" fill="#34D399" />
-            <path d="M12 22C12 15 17 8 25 6L46 4C53 4 59 10 62 18L66 24C68 25 68 32 64 34H8C4 32 4 24 12 22Z" fill="#E0F2FE" fillOpacity="0.92" />
-            <path d="M22 10L45 9L52 18H17L22 10Z" fill="#0F357A" fillOpacity="0.7" />
-            <circle cx="18" cy="34" r="5" fill="#081C44" stroke="#93C5FD" strokeWidth="1.5" />
-            <circle cx="54" cy="34" r="5" fill="#081C44" stroke="#93C5FD" strokeWidth="1.5" />
-          </g>
-
-          {/* Sleek parked car silhouette 2 (available indicator next to it) */}
-          <circle cx="256" cy="100" r="4" fill="#34D399" />
-          <g transform="translate(274, 116)" opacity="0.82">
-            <circle cx="30" cy="-14" r="4" fill="#F59E0B" />
-            <path d="M10 20C10 14 15 7 22 5L42 4C49 4 54 9 57 16L60 22C62 23 62 30 58 31H7C4 30 4 22 10 20Z" fill="#93C5FD" fillOpacity="0.85" />
-            <circle cx="16" cy="31" r="4.5" fill="#081C44" stroke="#BFDBFE" strokeWidth="1.2" />
-            <circle cx="48" cy="31" r="4.5" fill="#081C44" stroke="#BFDBFE" strokeWidth="1.2" />
-          </g>
-        </svg>
-
-        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div
+          className={cn(
+            "relative z-10 flex flex-col justify-between gap-5 px-6 pb-6 sm:px-8 sm:pb-7 lg:flex-row lg:items-end",
+            stats && !loading ? "pt-3 sm:pt-4" : "pt-6 sm:pt-8"
+          )}
+        >
           <div className="max-w-xl">
             <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-200 backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -197,7 +176,7 @@ export function DashboardPage() {
             </span>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">
               Welcome to{" "}
-              <span className="block bg-gradient-to-r from-white via-sky-100 to-emerald-200 bg-clip-text text-transparent">
+              <span className="block bg-gradient-to-r from-white via-sky-100 to-emerald-300 bg-clip-text text-transparent">
                 Parking Management System
               </span>
             </h2>
@@ -206,13 +185,13 @@ export function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button
               variant="outline"
               size="sm"
               onClick={() => fetchDashboard(true)}
               disabled={refreshing}
-              className="border-white/25 bg-white/10 text-white backdrop-blur-md hover:bg-white/20"
+              className="border-white/25 bg-slate-950/45 text-white backdrop-blur-md hover:bg-slate-950/65"
             >
               <RefreshCw
                 className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
