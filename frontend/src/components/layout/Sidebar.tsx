@@ -107,7 +107,7 @@ export function Sidebar({
                 onClick={onCloseMobile}
                 title={isCollapsed ? item.label : undefined}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
+                  "group/nav relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300",
                   isCollapsed && "justify-center px-2.5",
                   isActive
                     ? "text-white"
@@ -125,12 +125,22 @@ export function Sidebar({
                 )}
                 <Icon
                   className={cn(
-                    "relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
+                    "relative z-10 h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover/nav:scale-105",
                     isActive ? "text-white" : "text-[#B6CEFA]"
                   )}
                 />
                 {!isCollapsed && (
-                  <span className="relative z-10 truncate">{item.label}</span>
+                  <span className="relative z-10 truncate transition-transform duration-150 group-hover/nav:translate-x-0.5">
+                    {item.label}
+                  </span>
+                )}
+                {isCollapsed && (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg border border-white/15 bg-[#091D42] px-2.5 py-1 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100"
+                  >
+                    {item.label}
+                  </span>
                 )}
               </NavLink>
             );
@@ -164,14 +174,14 @@ export function Sidebar({
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside
-        className={cn(
-          "hidden shrink-0 transition-all duration-200 lg:block",
-          collapsed ? "w-[76px]" : "w-64"
-        )}
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 76 : 256 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="hidden shrink-0 lg:block"
       >
         <div className="sticky top-0 h-screen">{renderNavContent(collapsed)}</div>
-      </aside>
+      </motion.aside>
 
       {/* Mobile Drawer */}
       <AnimatePresence>

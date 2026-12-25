@@ -248,12 +248,14 @@ export function VehicleEntryPage() {
                         <motion.button
                           key={slot.id}
                           layout
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.98 }}
                           type="button"
                           onClick={() => setSelectedSlotId(slot.id)}
                           className={cn(
                             "rounded-xl border px-3 py-1.5 text-xs font-bold transition-all duration-150",
                             selectedSlotId === slot.id
-                              ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                              ? "border-emerald-600 bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-200"
                               : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                           )}
                         >

@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   CalendarClock,
   ChevronDown,
+  ChevronRight,
   LogOut,
   Menu,
   Wifi,
@@ -11,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { parkingApi } from "@/api/client";
 import { useAuth } from "@/context/AuthContext";
+import { scalePop } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const ROUTE_TITLES: Record<string, string> = {
@@ -33,6 +36,25 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileOpen(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [profileOpen]);
 
   const pageTitle = ROUTE_TITLES[pathname] ?? "Parking Management";
 
@@ -103,7 +125,11 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="hidden sm:block">
+          <div className="hidden items-center gap-1.5 sm:flex">
+            <span className="text-xs font-medium text-slate-400">
+              Parking Management
+            </span>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
             <h1 className="text-sm font-semibold text-slate-800">{pageTitle}</h1>
           </div>
         </div>
@@ -147,7 +173,7 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             <span>{formattedClock}</span>
           </div>
 
-          <div className="relative">
+          <div className="relative" ref={profileRef}>
             <button
               type="button"
               onClick={() => setProfileOpen((v) => !v)}
@@ -155,35 +181,45 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
               aria-label="Admin profile menu"
               className="flex items-center gap-1.5 rounded-full p-0.5 transition-colors hover:bg-slate-100"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0D224A] text-xs font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#0D224A] to-[#1D4ED8] text-xs font-bold text-white shadow-xs">
                 {initials || "PA"}
               </span>
-              <ChevronDown className="hidden h-3.5 w-3.5 text-slate-500 sm:block" />
+              <ChevronDown
+                className={cn(
+                  "hidden h-3.5 w-3.5 text-slate-500 transition-transform duration-150 sm:block",
+                  profileOpen && "rotate-180"
+                )}
+              />
             </button>
 
-            {profileOpen && (
-              <div
-                onMouseLeave={() => setProfileOpen(false)}
-                className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
-              >
-                <div className="border-b border-slate-100 px-3 py-2">
-                  <p className="truncate text-xs font-semibold text-slate-900">
-                    {admin?.full_name ?? "Parking Administrator"}
-                  </p>
-                  <p className="truncate text-[11px] text-slate-500">
-                    {admin?.email ?? "Admin Session"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
+            <AnimatePresence>
+              {profileOpen && (
+                <motion.div
+                  variants={scalePop}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Logout
-                </button>
-              </div>
-            )}
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-xs font-semibold text-slate-900">
+                      {admin?.full_name ?? "Parking Administrator"}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">
+                      {admin?.email ?? "Admin Session"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Logout
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>

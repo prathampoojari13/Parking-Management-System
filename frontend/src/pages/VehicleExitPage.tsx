@@ -280,9 +280,15 @@ export function VehicleExitPage() {
               <span className="text-xs font-semibold uppercase tracking-wider text-blue-800">
                 Amount Payable
               </span>
-              <span className="text-2xl font-extrabold text-[#1D4ED8]">
+              <motion.span
+                key={exitPreview.estimated_fee}
+                initial={{ scale: 0.92, opacity: 0.6 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                className="text-2xl font-extrabold text-[#1D4ED8]"
+              >
                 {formatINR(exitPreview.estimated_fee)}
-              </span>
+              </motion.span>
             </div>
 
             <div className="flex justify-end gap-2 pt-1">

@@ -11,7 +11,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white shadow-card transition-shadow duration-200",
+        "rounded-2xl border border-slate-200/80 bg-white/95 shadow-card transition-all duration-200",
         className
       )}
     >

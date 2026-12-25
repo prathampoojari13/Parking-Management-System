@@ -141,14 +141,18 @@ export function DashboardPage() {
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-r from-[#0B2E73] via-[#1447A6]/75 to-transparent"
         />
-        <div className="absolute inset-0 flex items-center justify-between px-6 sm:px-8">
+        <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="max-w-xl">
+            <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-50 backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              Live Facility Overview
+            </span>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl">
               Welcome to
               <br />
               Parking Management System
             </h2>
-            <p className="mt-2 text-sm font-medium text-blue-100 sm:text-base">
+            <p className="mt-1.5 text-sm font-medium text-blue-100 sm:text-base">
               Smart Parking. Hassle-Free Experience.
             </p>
           </div>
@@ -157,7 +161,7 @@ export function DashboardPage() {
             size="sm"
             onClick={() => fetchDashboard(true)}
             disabled={refreshing}
-            className="hidden border-white/30 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:inline-flex"
+            className="self-start border-white/30 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:self-center"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
@@ -333,17 +337,26 @@ export function DashboardPage() {
                           axisLine={false}
                           tickLine={false}
                         />
-                        <Tooltip />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "12px",
+                            border: "1px solid #E2E8F0",
+                            boxShadow: "0 10px 24px -6px rgba(15, 39, 82, 0.12)",
+                            fontSize: "12px",
+                          }}
+                        />
                         <Legend />
                         <Bar
                           dataKey="Available"
                           fill="#10B981"
                           radius={[6, 6, 0, 0]}
+                          animationDuration={450}
                         />
                         <Bar
                           dataKey="Occupied"
                           fill="#EF4444"
                           radius={[6, 6, 0, 0]}
+                          animationDuration={450}
                         />
                       </BarChart>
                     </ResponsiveContainer>
@@ -390,7 +403,7 @@ export function DashboardPage() {
                           initial={{ opacity: 0, x: -6 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ duration: 0.2, delay: idx * 0.04 }}
-                          className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                          className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors first:pt-2 last:pb-2 hover:bg-slate-50/90"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div
