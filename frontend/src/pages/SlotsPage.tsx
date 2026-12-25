@@ -260,9 +260,9 @@ export function SlotsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, delay: Math.min(idx * 0.03, 0.25) }}
                 className={cn(
-                  "flex flex-col justify-between rounded-2xl border bg-white/90 p-4 shadow-card backdrop-blur-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover",
+                  "flex flex-col justify-between rounded-2xl border bg-white p-4 shadow-card transition-all duration-150 hover:-translate-y-0.5 hover:shadow-card-hover",
                   isAvailable && "border-emerald-200/90",
-                  isOccupied && "border-amber-200/90",
+                  isOccupied && "border-rose-200/90",
                   slot.status === "MAINTENANCE" && "border-slate-200"
                 )}
               >
@@ -275,7 +275,7 @@ export function SlotsPage() {
                           isAvailable &&
                             "border-emerald-200 bg-emerald-50 text-emerald-700",
                           isOccupied &&
-                            "border-amber-200 bg-amber-50 text-amber-700",
+                            "border-rose-200 bg-rose-50 text-rose-700",
                           slot.status === "MAINTENANCE" &&
                             "border-slate-200 bg-slate-100 text-slate-600"
                         )}
@@ -287,20 +287,18 @@ export function SlotsPage() {
                         {VEHICLE_TYPE_LABELS[slot.vehicle_type]}
                       </p>
                     </div>
-                    <Badge tone={isOccupied ? "orange" : statusTone(slot.status)}>
-                      {slot.status}
-                    </Badge>
+                    <Badge tone={statusTone(slot.status)}>{slot.status}</Badge>
                   </div>
 
                   {isOccupied && activeSession ? (
-                    <div className="mt-3 rounded-xl border border-amber-100 bg-amber-50/70 p-2.5 text-xs">
-                      <div className="flex items-center gap-1.5 font-semibold text-amber-900">
-                        <CarFront className="h-3.5 w-3.5 text-amber-600" />
+                    <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50/70 p-2.5 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-rose-900">
+                        <CarFront className="h-3.5 w-3.5 text-rose-600" />
                         <span className="font-mono">
                           {activeSession.vehicle.registration_number}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-amber-700">
+                      <p className="mt-0.5 text-[11px] text-rose-700">
                         Parked since {formatTimeOnly(activeSession.entry_time)}
                       </p>
                     </div>

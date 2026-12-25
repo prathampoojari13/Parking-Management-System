@@ -11,7 +11,7 @@ export function AppLayout() {
   const location = useLocation();
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-[#F4F7FE] via-[#EDF2FC] to-[#E6ECFA]">
+    <div className="flex min-h-screen bg-[#F2F6FC]">
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -30,7 +30,7 @@ export function AppLayout() {
             initial={{ y: 6 }}
             animate={{ y: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="mx-auto w-full max-w-[1680px]"
+            className="mx-auto max-w-[1400px]"
           >
             <ErrorBoundary
               resetKey={location.pathname}

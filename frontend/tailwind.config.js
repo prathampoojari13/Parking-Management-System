@@ -8,39 +8,23 @@ export default {
       },
       colors: {
         navy: {
-          950: "#021821",
-          900: "#061830",
-          800: "#0A2540",
-          700: "#0E3358",
-        },
-        tealdeep: {
-          950: "#021B22",
-          900: "#04252E",
-          800: "#063742",
+          950: "#091733",
+          900: "#0D224A",
+          800: "#142E61",
+          700: "#1D3F80",
         },
         brand: {
           50: "#EFF6FF",
           100: "#DBEAFE",
-          400: "#38BDF8",
-          500: "#1D74FF",
-          600: "#1265F5",
+          500: "#2563EB",
+          600: "#1D4ED8",
           700: "#1E40AF",
         },
-        canvas: {
-          DEFAULT: "#EEF3FB",
-          lavender: "#E9EEFA",
-          soft: "#F4F7FD",
-        },
-      },
-      borderRadius: {
-        "2xl": "1rem",
-        "3xl": "1.25rem",
       },
       boxShadow: {
-        card: "0 4px 20px -6px rgba(15, 39, 82, 0.08), 0 1px 3px 0 rgba(15, 39, 82, 0.04)",
+        card: "0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.04)",
         "card-hover":
-          "0 14px 32px -8px rgba(15, 39, 82, 0.14), 0 4px 12px -4px rgba(15, 39, 82, 0.06)",
-        "nav-pill": "0 8px 22px -5px rgba(18, 101, 245, 0.65)",
+          "0 10px 24px -6px rgba(15, 39, 82, 0.12), 0 4px 10px -4px rgba(15, 39, 82, 0.06)",
       },
     },
   },

@@ -1,22 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 
 export function AnimatedNumber({ value }: { value: number }) {
   const prefersReduced = useReducedMotion();
   const [display, setDisplay] = useState(value);
-  const prevValueRef = useRef(value);
 
   useEffect(() => {
-    const start = prevValueRef.current;
-    prevValueRef.current = value;
-
-    if (prefersReduced || start === value) {
+    if (prefersReduced) {
       setDisplay(value);
       return;
     }
-
+    const start = display;
     const diff = value - start;
-    const duration = 320;
+    if (diff === 0) return;
+
+    const duration = 300;
     const startTime = performance.now();
     let raf = 0;
 

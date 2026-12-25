@@ -59,7 +59,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#061830] via-[#04252E] to-[#021B22] p-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#091D42] via-[#0D2757] to-[#133A7C] p-4">
       {/* Subtle animated parking-bay ambient rings */}
       <motion.div
         aria-hidden="true"
@@ -87,12 +87,8 @@ export function LoginPage() {
       >
         {/* Brand Header */}
         <div className="mb-6 flex items-center gap-3.5">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1877F2] to-[#125BE0] text-white shadow-md">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1A74FF] to-[#125BE0] text-white shadow-md">
             <CarFront className="h-6 w-6" />
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-white"
-            />
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-slate-900">
