@@ -83,15 +83,19 @@ export function SidebarParkingIllustration() {
       </svg>
 
       {/* Eco caption */}
-      <div className="absolute inset-x-0 bottom-3 flex flex-col items-center text-center">
+      <div className="absolute inset-x-0 bottom-3 flex flex-col items-center px-3 text-center">
         <span className="text-[11px] font-semibold tracking-wide text-slate-200">
           Smart Parking
         </span>
-        <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-          <svg viewBox="0 0 16 16" fill="currentColor" className="h-3 w-3">
+        <span className="mt-0.5 inline-flex items-center justify-center gap-1 text-[10.5px] font-semibold leading-tight text-emerald-400">
+          <svg
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            className="h-3 w-3 shrink-0"
+          >
             <path d="M13.5 2.5C8 2.5 4 5.5 3.5 11.5c2.2-.2 4.1-.9 5.5-2.1-1.3-.3-2.5-.9-3.4-1.8 1.5.4 3 .3 4.3-.3-.9-.5-1.7-1.2-2.2-2.1 1.4.4 2.8.4 4.1-.1.8-.8 1.4-1.6 1.7-2.6Z" />
           </svg>
-          Greener Bengaluru
+          <span>Smarter Cities, Greener Future</span>
         </span>
       </div>
     </div>
