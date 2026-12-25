@@ -11,7 +11,7 @@ export function AppLayout() {
   const location = useLocation();
 
   return (
-    <div className="flex min-h-screen bg-[#F2F6FC]">
+    <div className="flex min-h-screen bg-gradient-to-br from-[#F4F7FE] via-[#EDF2FC] to-[#E6ECFA]">
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}

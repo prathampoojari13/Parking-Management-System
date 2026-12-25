@@ -18,11 +18,13 @@ import {
   CheckCircle2,
   Clock,
   IndianRupee,
+  Info,
   LogIn,
   LogOut,
   ParkingSquare,
   RefreshCw,
   Tag,
+  TrendingUp,
   Zap,
 } from "lucide-react";
 import { parkingApi } from "@/api/client";
@@ -127,32 +129,55 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative overflow-hidden rounded-2xl border border-blue-900/15 bg-[#0F3C8C] shadow-card"
+        className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-[#06183A] shadow-card"
       >
         <motion.img
           src="/images/parking-banner.jpg"
           alt="Indoor parking facility with parked vehicles"
-          initial={{ scale: 1.04 }}
+          initial={{ scale: 1.03 }}
           animate={{ scale: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="h-44 w-full object-cover object-center brightness-125 contrast-105 saturate-110 sm:h-48"
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          className="h-48 w-full object-cover object-center brightness-110 contrast-105 saturate-110 sm:h-52"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B2E73] via-[#1447A6]/75 to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-[#06183A] via-[#0B2C5D]/88 to-[#06183A]/15"
         />
-        <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <div className="max-w-xl">
-            <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-50 backdrop-blur-sm">
+        {/* Decorative emerald wave curves */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 900 220"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <path
+            d="M-20 185C160 155 290 25 560 105C690 144 790 185 920 165"
+            stroke="#34D399"
+            strokeOpacity="0.28"
+            strokeWidth="2.2"
+          />
+          <path
+            d="M-20 205C190 185 330 65 590 135C720 170 815 205 920 188"
+            stroke="#10B981"
+            strokeOpacity="0.45"
+            strokeWidth="1.6"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-7">
+          <div className="my-auto max-w-xl">
+            <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-950/65 px-3 py-1 text-[11px] font-semibold text-emerald-300 backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               Live Facility Overview
             </span>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-sm sm:text-3xl">
               Welcome to
               <br />
-              Parking Management System
+              <span className="bg-gradient-to-r from-[#4ADE80] to-[#34D399] bg-clip-text text-transparent">
+                Parking Management System
+              </span>
             </h2>
-            <p className="mt-1.5 text-sm font-medium text-blue-100 sm:text-base">
+            <p className="mt-1.5 text-sm font-medium text-blue-100/90 sm:text-base">
               Smart Parking. Hassle-Free Experience.
             </p>
           </div>
@@ -161,7 +186,7 @@ export function DashboardPage() {
             size="sm"
             onClick={() => fetchDashboard(true)}
             disabled={refreshing}
-            className="self-start border-white/30 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 sm:self-center"
+            className="self-start rounded-xl border-white/25 bg-slate-900/55 px-4 py-2 text-white backdrop-blur-md hover:bg-slate-900/75 sm:self-end"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
@@ -185,33 +210,41 @@ export function DashboardPage() {
                 title: "Total Slots",
                 value: stats?.total_slots ?? 0,
                 icon: CarFront,
-                iconBg: "bg-blue-50 text-[#2563EB]",
-                accent: "from-blue-100/80 via-blue-50/40 to-transparent",
+                iconBg: "bg-blue-100/80 text-[#2563EB]",
+                cardTint: "bg-gradient-to-br from-white via-white to-blue-50/70",
+                sparkColor: "#3B82F6",
+                footerType: "capacity" as const,
               },
               {
                 title: "Available",
                 value: stats?.available_slots ?? 0,
                 icon: CheckCircle2,
-                iconBg: "bg-emerald-50 text-emerald-600",
+                iconBg: "bg-emerald-100/80 text-emerald-600",
+                cardTint: "bg-gradient-to-br from-white via-white to-emerald-50/70",
+                sparkColor: "#10B981",
                 progress: availPct,
-                barColor: "bg-emerald-500",
+                barColor: "bg-gradient-to-r from-emerald-500 to-emerald-400",
                 pctColor: "text-emerald-700",
               },
               {
                 title: "Occupied",
                 value: stats?.occupied_slots ?? 0,
                 icon: CarFront,
-                iconBg: "bg-amber-50 text-amber-600",
+                iconBg: "bg-amber-100/80 text-amber-600",
+                cardTint: "bg-gradient-to-br from-white via-white to-amber-50/70",
+                sparkColor: "#F59E0B",
                 progress: occPct,
-                barColor: "bg-amber-500",
+                barColor: "bg-gradient-to-r from-amber-500 to-orange-400",
                 pctColor: "text-amber-700",
               },
               {
                 title: "Active Sessions",
                 value: stats?.active_sessions ?? 0,
                 icon: Clock,
-                iconBg: "bg-violet-50 text-violet-600",
-                accent: "from-violet-100/80 via-violet-50/40 to-transparent",
+                iconBg: "bg-violet-100/80 text-violet-600",
+                cardTint: "bg-gradient-to-br from-white via-white to-violet-50/70",
+                sparkColor: "#8B5CF6",
+                footerType: "live" as const,
               },
             ].map((card, idx) => {
               const Icon = card.icon;
@@ -222,44 +255,56 @@ export function DashboardPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, delay: idx * 0.05 }}
                 >
-                  <Card className="relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+                  <Card
+                    className={cn(
+                      "relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover",
+                      card.cardTint
+                    )}
+                  >
                     <CardContent className="p-5">
                       {loading ? (
                         <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
                       ) : (
                         <>
-                          <div className="flex items-center gap-4">
-                            <div
-                              className={cn(
-                                "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-                                card.iconBg
-                              )}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className={cn(
+                                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
+                                  card.iconBg
+                                )}
+                              >
+                                <Icon className="h-5 w-5" />
+                              </div>
+                              <div>
+                                <p className="text-3xl font-bold tracking-tight text-slate-900">
+                                  <AnimatedNumber value={card.value} />
+                                </p>
+                                <p className="text-xs font-medium text-slate-500">
+                                  {card.title}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Decorative mini sparkline */}
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 64 28"
+                              fill="none"
+                              className="h-7 w-14 shrink-0 opacity-85"
                             >
-                              <Icon className="h-6 w-6" />
-                            </div>
-                            <div>
-                              <p className="text-3xl font-bold tracking-tight text-slate-900">
-                                <AnimatedNumber value={card.value} />
-                              </p>
-                              <p className="text-xs font-medium text-slate-500">
-                                {card.title}
-                              </p>
-                            </div>
+                              <path
+                                d="M2 20C10 20 13 8 22 10C31 12 33 23 42 18C50 14 54 4 62 11"
+                                stroke={card.sparkColor}
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                              />
+                            </svg>
                           </div>
 
                           {card.progress !== undefined ? (
-                            <div className="mt-4">
-                              <div className="mb-1 flex justify-end">
-                                <span
-                                  className={cn(
-                                    "text-xs font-semibold",
-                                    card.pctColor
-                                  )}
-                                >
-                                  {card.progress}%
-                                </span>
-                              </div>
-                              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                            <div className="mt-4 flex items-center gap-3">
+                              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/70">
                                 <motion.div
                                   initial={{ width: 0 }}
                                   animate={{ width: `${card.progress}%` }}
@@ -267,15 +312,25 @@ export function DashboardPage() {
                                   className={cn("h-full rounded-full", card.barColor)}
                                 />
                               </div>
+                              <span
+                                className={cn(
+                                  "text-xs font-bold tabular-nums",
+                                  card.pctColor
+                                )}
+                              >
+                                {card.progress}%
+                              </span>
+                            </div>
+                          ) : card.footerType === "capacity" ? (
+                            <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                              <Info className="h-3.5 w-3.5 text-[#2563EB]" />
+                              <span>100% Capacity</span>
                             </div>
                           ) : (
-                            <div
-                              aria-hidden="true"
-                              className={cn(
-                                "mt-5 h-3 w-full rounded-full bg-gradient-to-r",
-                                card.accent
-                              )}
-                            />
+                            <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                              <span>Live Now</span>
+                            </div>
                           )}
                         </>
                       )}
@@ -295,7 +350,8 @@ export function DashboardPage() {
                   <BarChart3 className="h-4 w-4 text-[#2563EB]" />
                   <CardTitle>Parking Occupancy Overview</CardTitle>
                 </div>
-                <Badge tone={occPct >= 80 ? "orange" : "blue"}>
+                <Badge tone={occPct >= 80 ? "orange" : "green"}>
+                  <TrendingUp className="h-3 w-3" />
                   {stats?.occupancy_rate_percent ?? 0}% Occupied
                 </Badge>
               </CardHeader>
@@ -349,13 +405,13 @@ export function DashboardPage() {
                         <Bar
                           dataKey="Available"
                           fill="#10B981"
-                          radius={[6, 6, 0, 0]}
+                          radius={[8, 8, 0, 0]}
                           animationDuration={450}
                         />
                         <Bar
                           dataKey="Occupied"
-                          fill="#EF4444"
-                          radius={[6, 6, 0, 0]}
+                          fill="#3B82F6"
+                          radius={[8, 8, 0, 0]}
                           animationDuration={450}
                         />
                       </BarChart>
@@ -376,7 +432,7 @@ export function DashboardPage() {
                   to="/exit"
                   className="text-xs font-semibold text-[#2563EB] hover:underline"
                 >
-                  Active Exits
+                  View All →
                 </Link>
               </CardHeader>
               <CardContent>
@@ -410,8 +466,8 @@ export function DashboardPage() {
                               className={cn(
                                 "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
                                 isActive
-                                  ? "bg-emerald-50 text-emerald-600"
-                                  : "bg-blue-50 text-[#2563EB]"
+                                  ? "bg-emerald-100/80 text-emerald-600"
+                                  : "bg-amber-100/80 text-amber-600"
                               )}
                             >
                               {isActive ? (
@@ -431,18 +487,21 @@ export function DashboardPage() {
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-3">
+                          <div className="flex shrink-0 items-center gap-2.5">
                             <span className="hidden text-xs text-slate-400 sm:inline">
                               {formatTimeOnly(
                                 isActive ? s.entry_time : s.exit_time
                               )}
                             </span>
                             {isActive ? (
-                              <Badge tone="green">Active</Badge>
+                              <Badge tone="green">In</Badge>
                             ) : (
-                              <Badge tone="blue">
-                                {formatINR(s.calculated_fee)}
-                              </Badge>
+                              <div className="flex flex-col items-end gap-0.5">
+                                <Badge tone="orange">Out</Badge>
+                                <span className="text-[11px] font-semibold text-slate-600">
+                                  {formatINR(s.calculated_fee)}
+                                </span>
+                              </div>
                             )}
                           </div>
                         </motion.li>

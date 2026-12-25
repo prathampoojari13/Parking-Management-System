@@ -44,16 +44,16 @@ export function Sidebar({
   };
 
   const renderNavContent = (isCollapsed: boolean) => (
-    <div className="flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#091D42] via-[#0D2757] to-[#102E63] text-white">
+    <div className="flex h-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#061830] via-[#04252E] to-[#021B22] text-white">
       <div className="shrink-0">
         {/* Brand Logo & App Name */}
         <div
           className={cn(
-            "flex items-center gap-3 px-5 pb-3 pt-4",
+            "flex items-center gap-3 px-5 pb-4 pt-5",
             isCollapsed && "justify-center px-2"
           )}
         >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1A74FF] to-[#125BE0] text-white shadow-[0_6px_16px_-4px_rgba(18,101,245,0.55)]">
+          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1877F2] to-[#125BE0] text-white shadow-[0_6px_18px_-4px_rgba(24,119,242,0.65)]">
             <svg
               viewBox="0 0 36 36"
               fill="none"
@@ -62,21 +62,21 @@ export function Sidebar({
               aria-hidden="true"
             >
               <path
-                d="M7 27V12.5C7 9.46243 9.46243 7 12.5 7H23.5C26.5376 7 29 9.46243 29 12.5V27"
+                d="M12 26V10.5H19.5C22.5376 10.5 25 12.6909 25 15.4C25 18.1091 22.5376 20.3 19.5 20.3H12"
                 stroke="white"
-                strokeOpacity="0.45"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M14 25V12.5H19.5C21.9853 12.5 24 14.2909 24 16.5C24 18.7091 21.9853 20.5 19.5 20.5H14"
-                stroke="white"
-                strokeWidth="3.2"
+                strokeWidth="3.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="24" cy="25" r="2" fill="#93C5FD" />
             </svg>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-[#061830]"
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" className="h-2.5 w-2.5">
+                <path d="M13 3C8.5 3 5 5.6 4.5 10.5c2-.2 3.7-.9 4.9-2-1.1-.3-2.1-.8-2.9-1.6 1.3.3 2.6.2 3.7-.3-.8-.4-1.5-1-1.9-1.8 1.2.3 2.4.3 3.5-.1.6-.6 1-1.1 1.2-1.7Z" />
+              </svg>
+            </span>
           </div>
           {!isCollapsed && (
             <div className="min-w-0 leading-[1.2]">
@@ -120,7 +120,7 @@ export function Sidebar({
                       isCollapsed ? "sidebarActivePillCollapsed" : "sidebarActivePill"
                     }
                     transition={{ type: "spring", stiffness: 360, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#1265F5] to-[#1D74FF] shadow-[0_6px_18px_-4px_rgba(18,101,245,0.6)]"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#1265F5] via-[#2563EB] to-[#0EA5E9] shadow-[0_8px_22px_-5px_rgba(18,101,245,0.68)]"
                   />
                 )}
                 <Icon

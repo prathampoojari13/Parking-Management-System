@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ChevronDown,
   ChevronRight,
+  Home,
   LogOut,
   Menu,
   Wifi,
@@ -104,7 +105,7 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-slate-200/75 bg-white/80 backdrop-blur-md">
       <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <button
@@ -125,12 +126,13 @@ export function Topbar({ onToggleSidebar, onOpenMobileMenu }: TopbarProps) {
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="hidden items-center gap-1.5 sm:flex">
-            <span className="text-xs font-medium text-slate-400">
+          <div className="hidden items-center gap-2 sm:flex">
+            <Home className="h-4 w-4 text-slate-400" />
+            <span className="text-xs font-medium text-slate-500">
               Parking Management
             </span>
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-            <h1 className="text-sm font-semibold text-slate-800">{pageTitle}</h1>
+            <h1 className="text-sm font-semibold text-slate-900">{pageTitle}</h1>
           </div>
         </div>
 
