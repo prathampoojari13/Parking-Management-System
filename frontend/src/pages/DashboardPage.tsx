@@ -123,13 +123,13 @@ export function DashboardPage() {
       : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       {/* Hero Welcome Banner */}
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="relative overflow-hidden rounded-2xl border border-blue-900/20 bg-[#06183A] shadow-card"
+        className="relative min-h-[190px] overflow-hidden rounded-[1.5rem] border border-blue-900/20 bg-[#06183A] shadow-card sm:min-h-[218px]"
       >
         <motion.img
           src="/images/parking-banner.jpg"
@@ -137,7 +137,7 @@ export function DashboardPage() {
           initial={{ scale: 1.03 }}
           animate={{ scale: 1 }}
           transition={{ duration: 0.7, ease: "easeOut" }}
-          className="h-48 w-full object-cover object-center brightness-110 contrast-105 saturate-110 sm:h-52"
+          className="absolute inset-0 h-full w-full object-cover object-center brightness-110 contrast-105 saturate-110"
         />
         <div
           aria-hidden="true"
@@ -152,19 +152,18 @@ export function DashboardPage() {
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
           <path
-            d="M-20 185C160 155 290 25 560 105C690 144 790 185 920 165"
-            stroke="#34D399"
-            strokeOpacity="0.28"
-            strokeWidth="2.2"
+            d="M420 -35C565 20 535 108 700 176C770 205 835 217 930 230L930 260C795 232 700 215 610 168C470 96 505 26 420 -5Z"
+            fill="#10B981"
+            fillOpacity="0.16"
           />
           <path
             d="M-20 205C190 185 330 65 590 135C720 170 815 205 920 188"
             stroke="#10B981"
-            strokeOpacity="0.45"
-            strokeWidth="1.6"
+            strokeOpacity="0.48"
+            strokeWidth="2"
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:py-7">
+        <div className="absolute inset-0 flex flex-col justify-center gap-3 px-6 sm:flex-row sm:items-end sm:justify-between sm:px-9 sm:py-7">
           <div className="my-auto max-w-xl">
             <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-950/65 px-3 py-1 text-[11px] font-semibold text-emerald-300 backdrop-blur-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -203,7 +202,7 @@ export function DashboardPage() {
           {/* 4 Summary Cards */}
           <section
             aria-label="Parking Summary Statistics"
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 2xl:grid-cols-4"
           >
             {[
               {
@@ -213,6 +212,7 @@ export function DashboardPage() {
                 iconBg: "bg-blue-100/80 text-[#2563EB]",
                 cardTint: "bg-gradient-to-br from-white via-white to-blue-50/70",
                 sparkColor: "#3B82F6",
+                accent: "border-r-4 border-r-blue-400",
                 footerType: "capacity" as const,
               },
               {
@@ -222,6 +222,7 @@ export function DashboardPage() {
                 iconBg: "bg-emerald-100/80 text-emerald-600",
                 cardTint: "bg-gradient-to-br from-white via-white to-emerald-50/70",
                 sparkColor: "#10B981",
+                accent: "border-r-4 border-r-emerald-400",
                 progress: availPct,
                 barColor: "bg-gradient-to-r from-emerald-500 to-emerald-400",
                 pctColor: "text-emerald-700",
@@ -233,6 +234,7 @@ export function DashboardPage() {
                 iconBg: "bg-amber-100/80 text-amber-600",
                 cardTint: "bg-gradient-to-br from-white via-white to-amber-50/70",
                 sparkColor: "#F59E0B",
+                accent: "border-r-4 border-r-orange-400",
                 progress: occPct,
                 barColor: "bg-gradient-to-r from-amber-500 to-orange-400",
                 pctColor: "text-amber-700",
@@ -244,6 +246,7 @@ export function DashboardPage() {
                 iconBg: "bg-violet-100/80 text-violet-600",
                 cardTint: "bg-gradient-to-br from-white via-white to-violet-50/70",
                 sparkColor: "#8B5CF6",
+                accent: "border-r-4 border-r-violet-400",
                 footerType: "live" as const,
               },
             ].map((card, idx) => {
@@ -258,10 +261,11 @@ export function DashboardPage() {
                   <Card
                     className={cn(
                       "relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover",
+                      card.accent,
                       card.cardTint
                     )}
                   >
-                    <CardContent className="p-5">
+                    <CardContent className="p-4 sm:p-5">
                       {loading ? (
                         <div className="h-20 animate-pulse rounded-xl bg-slate-100" />
                       ) : (
@@ -342,9 +346,9 @@ export function DashboardPage() {
           </section>
 
           {/* Middle Row: Occupancy Visualization & Recent Vehicle Activity */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {/* Compact Parking Occupancy Visualization */}
-            <Card className="lg:col-span-7">
+            <Card className="xl:col-span-7">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-[#2563EB]" />
@@ -370,7 +374,7 @@ export function DashboardPage() {
                     }
                   />
                 ) : (
-                  <div className="h-60 w-full">
+                  <div className="h-[270px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={occupancyChartData}
@@ -422,7 +426,7 @@ export function DashboardPage() {
             </Card>
 
             {/* Recent Vehicle Activity */}
-            <Card className="lg:col-span-5">
+            <Card className="xl:col-span-5">
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Activity className="h-4 w-4 text-[#2563EB]" />

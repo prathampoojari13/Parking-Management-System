@@ -176,7 +176,7 @@ export function Sidebar({
       {/* Desktop Sidebar */}
       <motion.aside
         initial={false}
-        animate={{ width: collapsed ? 76 : 256 }}
+        animate={{ width: collapsed ? 76 : 288 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         className="hidden shrink-0 lg:block"
       >

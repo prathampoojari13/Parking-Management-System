@@ -30,7 +30,7 @@ export function AppLayout() {
             initial={{ y: 6 }}
             animate={{ y: 0 }}
             transition={{ duration: 0.16, ease: "easeOut" }}
-            className="mx-auto max-w-[1400px]"
+            className="mx-auto w-full max-w-[1680px]"
           >
             <ErrorBoundary
               resetKey={location.pathname}
